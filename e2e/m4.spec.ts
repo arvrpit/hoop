@@ -158,11 +158,12 @@ async function openEditor(page: Page) {
   return editor;
 }
 
-/** + makes a thread in the next floss colour and puts it on the needle; then set its colour and
- *  strands in the editor, and Esc keeps them. */
+/** + makes a thread in the next floss colour, puts it on the needle and opens its editor; set its
+ *  colour and strands there, and Esc keeps them. */
 async function addThread(page: Page, hex: string, strands = 2) {
   await page.getByRole('button', { name: 'Add a thread' }).click();
-  const editor = await openEditor(page);
+  const editor = page.getByRole('dialog', { name: 'Edit thread' });
+  await expect(editor).toBeVisible();
   await editor.getByLabel('Hex', { exact: true }).fill(hex);
   const slider = editor.getByRole('slider', { name: 'Strands' });
   await slider.focus();
@@ -388,7 +389,20 @@ test('threads overflow: past three a stack, hover lifts a tray with all of them,
   const stack = group.getByRole('button', { name: /^All threads/ });
   const add = page.getByRole('button', { name: 'Add a thread' });
   for (let i = 0; i < 9; i++) {
-    await add.click(); // straight onto the needle, in the next floss colour
+    await add.click(); // straight onto the needle, in the next floss colour, with its editor open
+    const editor = page.getByRole('dialog', { name: 'Edit thread' });
+    await expect(editor).toBeVisible();
+    if (i === 0) {
+      // The editor shows what + picked: the next floss colour, in the thread on the needle's material.
+      await expect(editor.getByLabel('Name')).toHaveValue('Leaf green');
+      await expect(editor.getByLabel('Hex', { exact: true })).toHaveValue('#4f7a3a');
+      await expect(editor.getByRole('radio', { name: 'Floss' })).toHaveAttribute('aria-checked', 'true');
+      await expect(editor.getByRole('slider', { name: 'Strands' })).toHaveValue('2');
+      await page.waitForTimeout(300); // let the toolbar highlight settle
+      await page.screenshot({ path: `${OUT}/6b-new-thread-editor.png` });
+    }
+    await page.keyboard.press('Escape');
+    await expect(editor).toHaveCount(0);
     if (i === 1) await expect(stack).toHaveCount(0); // three threads still fit
   }
   expect((await state(page)).threads).toHaveLength(10);
@@ -404,6 +418,7 @@ test('threads overflow: past three a stack, hover lifts a tray with all of them,
   await expect(add).toHaveAttribute('aria-disabled', 'true');
   await add.click({ force: true }); // aria-disabled keeps its tooltip; Playwright would wait for it to enable
   expect((await state(page)).threads).toHaveLength(10);
+  await expect(page.getByRole('dialog', { name: 'Edit thread' })).toHaveCount(0);
 
   // Hover the stack: the tray lifts above the toolbar with all ten.
   await stack.hover();

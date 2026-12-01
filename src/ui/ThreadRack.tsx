@@ -5,7 +5,7 @@
 // The thread on the needle is always in the toolbar. Click a skein (or press 1–9) to put it on the
 // needle; if it has an unfinished line, stitching picks up from its last hole. Click the one on the
 // needle to open its editor. ⋯ or right-click edits, renames or removes a thread. + adds a thread
-// in the next floss colour straight away, up to `tuning.maxThreads`.
+// in the next floss colour and opens its editor, so you see what was picked; up to `tuning.maxThreads`.
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { threadMaterials, tuning } from '../tuning';
@@ -123,7 +123,7 @@ export function ThreadRack() {
           if (full) return;
           const t = nextThread(threads, active);
           session.addThread(t);
-          useUi.getState().showToast(`${t.name} is on the needle`);
+          useUi.getState().openPicker({ threadId: t.id });
         }}
       >
         <span aria-hidden>+</span>

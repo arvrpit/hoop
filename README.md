@@ -23,7 +23,7 @@ click sends the needle down into the fabric, and **out** when it brings it up to
 Threads sit in the **bottom toolbar** (up to 10 per piece). Three fit; past that the extra ones tuck into a stack
 with a "+n" count, and hovering it lifts a tray above the toolbar with all of them. Click one or press 1–9 to put it on
 the needle (a thread with an unfinished line carries on from its last hole); click the one on the needle to edit it.
-**+** adds a thread in the next floss colour straight away, and **⋯** (or right-click) edits, renames or removes one.
+**+** adds a thread in the next floss colour and opens its editor so you can see or change what it picked, and **⋯** (or right-click) edits, renames or removes one.
 The editor has one Figma-style colour picker (a saturation/brightness square and a hue slider, with hex and RGB to
 type or copy), material, strands and a live preview drawn with the real thread shader. There is no Save or Cancel:
 changes show as you make them and are kept when it closes, as one undo step. Option/Alt+click, or press and hold, on a stitch to pick up its thread.
