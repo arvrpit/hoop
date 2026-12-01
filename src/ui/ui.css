@@ -65,8 +65,7 @@
   cursor: default;
   background: transparent;
 }
-.hoop-tool:focus-visible,
-.hoop-legend button:focus-visible {
+.hoop-tool:focus-visible {
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
 }
@@ -91,114 +90,9 @@
   white-space: nowrap;
   pointer-events: none;
 }
-.hoop-swatch {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.15),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.25);
-}
-
-.hoop-legend {
-  position: fixed;
-  left: max(16px, env(safe-area-inset-left, 0px));
-  bottom: max(16px, env(safe-area-inset-bottom, 0px));
-  width: min(300px, calc(100vw - 32px));
-  background: var(--ui-bg);
-  color: var(--ui-ink);
-  border: 1px solid var(--ui-line);
-  border-radius: 12px;
-  box-shadow: var(--ui-shadow);
-  font-family: var(--ui-font);
-  font-size: 13px;
-  z-index: 20;
-}
-.hoop-legend > button {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  border-radius: 12px;
-}
-.hoop-legend > button .mode {
-  font-weight: 400;
-  color: var(--ui-muted);
-  margin-left: auto;
-}
-.hoop-legend > button svg {
-  width: 14px;
-  height: 14px;
-  transition: transform 160ms ease;
-}
-.hoop-legend[data-open='true'] > button svg {
-  transform: rotate(180deg);
-}
-.hoop-legend .body {
-  padding: 0 12px 12px;
-  display: grid;
-  gap: 12px;
-}
-.hoop-legend .hint {
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--ui-hover);
-  line-height: 1.45;
-}
-.hoop-legend h3 {
-  margin: 0 0 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ui-muted);
-}
-.hoop-legend section[data-current='true'] h3 {
-  color: var(--ui-ink);
-}
-.hoop-legend dl {
-  margin: 0;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px 10px;
-  align-items: baseline;
-}
-.hoop-legend dt {
-  white-space: nowrap;
-}
-.hoop-legend dd {
-  margin: 0;
-  color: var(--ui-muted);
-}
-.hoop-legend kbd {
-  display: inline-block;
-  min-width: 18px;
-  padding: 1px 5px;
-  border: 1px solid var(--ui-line);
-  border-bottom-width: 2px;
-  border-radius: 5px;
-  background: #fff;
-  font:
-    11px/1.4 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
-  text-align: center;
-  color: var(--ui-ink);
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .hoop-tool,
-  .hoop-legend > button svg {
+  .hoop-tool {
     transition: none;
   }
 }
@@ -723,162 +617,55 @@
   }
 }
 
-/* Thread rack: a drawer tucked off the left edge. Closed, only the thread on the needle peeks out;
-   hovering the edge slides it out. The thread on the needle always sits out of line, to the right. */
-.hoop-rack {
-  --rack-card: 56px; /* the visible card */
-  --rack-peek: 18px; /* how far the thread on the needle sits out of line */
-  --rack-tuck: 60px; /* how far the closed drawer slides off the edge */
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 0;
-  z-index: 19; /* closed: under the Controls legend */
-  font-family: var(--ui-font);
-  color: var(--ui-ink);
-  user-select: none;
-  pointer-events: none;
-}
-.hoop-rack[data-open] {
-  z-index: 25;
-}
-/* Hover target along the left edge. */
-.hoop-rack .edge {
-  position: absolute;
-  left: 0;
-  top: 72px;
-  bottom: 72px;
-  width: 20px;
-  pointer-events: auto;
-}
-.hoop-rack .panel {
-  position: absolute;
-  left: max(16px, env(safe-area-inset-left, 0px));
-  top: 50%;
-  display: flex;
-  flex-direction: column;
-  width: calc(var(--rack-card) + 24px); /* room for the thread that sits out of line */
-  max-height: calc(100vh - 200px);
-  transform: translate(calc(-1 * var(--rack-tuck)), -50%);
-  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.hoop-rack[data-open] .panel {
-  transform: translate(0, -50%);
-  pointer-events: auto;
-}
-.hoop-rack .panel::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: var(--rack-card);
-  background: var(--ui-bg);
-  border: 1px solid var(--ui-line);
-  border-radius: 14px;
-  box-shadow: var(--ui-shadow);
-  box-sizing: border-box;
-  opacity: 0;
-  transition: opacity 180ms ease;
-}
-.hoop-rack[data-open] .panel::before {
-  opacity: 1;
-}
-.hoop-rack ul {
+/* Threads in the toolbar. Past `tuning.threadSlots`, the hidden ones tuck into a stack (each under
+   the one in front's shadow, fading out under a gradient); hovering it lifts a tray above the toolbar. */
+.hoop-threads {
   position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 10px 24px 6px 8px;
-  list-style: none;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: none;
+  align-items: center;
+  gap: 2px;
 }
-.hoop-rack ul::-webkit-scrollbar {
-  display: none;
-}
-.hoop-rack li {
+.hoop-threads .item {
   position: relative;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  transition: opacity 180ms ease;
 }
-.hoop-rack .item {
-  position: relative;
-  width: 40px;
-  height: 40px;
-  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+.hoop-threads .spool {
+  padding: 6px;
 }
-.hoop-rack li[data-active] .item {
-  transform: translateX(var(--rack-peek));
-  pointer-events: auto; /* the peeking skein opens the drawer, even when closed */
-}
-/* Closed: everything but the thread on the needle fades away. */
-.hoop-rack:not([data-open]) li:not([data-active]),
-.hoop-rack:not([data-open]) .add,
-.hoop-rack:not([data-open]) .more,
-.hoop-rack:not([data-open]) .badge {
-  opacity: 0;
-  pointer-events: none;
-}
-.hoop-rack .spool {
+.hoop-threads .badge {
   position: absolute;
-  inset: 0;
-  padding: 3px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-}
-.hoop-rack .spool:hover {
-  background: var(--ui-hover);
-}
-.hoop-rack li[data-active] .spool,
-.hoop-rack li[data-active] .spool:hover {
-  background: var(--ui-bg);
-  box-shadow:
-    0 4px 12px rgba(20, 12, 6, 0.35),
-    0 1px 2px rgba(20, 12, 6, 0.3);
-}
-.hoop-rack .badge {
-  position: absolute;
-  left: -3px;
-  bottom: -3px;
-  min-width: 15px;
-  height: 15px;
+  left: 1px;
+  bottom: 1px;
+  min-width: 14px;
+  height: 14px;
   padding: 0 3px;
-  border-radius: 8px;
+  box-sizing: border-box;
+  border-radius: 7px;
   background: var(--ui-bg);
   color: var(--ui-muted);
   box-shadow: 0 0 0 1px var(--ui-line);
-  font: 600 10px/15px var(--ui-font);
+  font: 600 9.5px/14px var(--ui-font);
   text-align: center;
-  transition: opacity 180ms ease;
 }
-.hoop-rack li[data-active] .badge {
-  background: var(--ui-ink);
-  color: var(--ui-bg);
+.hoop-threads .spool[aria-pressed='true'] .badge {
+  color: var(--ui-ink);
 }
 /* An unfinished line: a small dot (picking the thread up carries it on). */
-.hoop-rack .open {
+.hoop-threads .open {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 9px;
-  height: 9px;
+  right: 3px;
+  bottom: 3px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: #e0a42a;
   box-shadow: 0 0 0 2px var(--ui-bg);
 }
 /* ⋯ sits on the skein's top-right corner, shown on hover or focus. */
-.hoop-rack .more {
+.hoop-threads .more {
   position: absolute;
-  right: -5px;
-  top: -5px;
+  z-index: 1;
+  right: -4px;
+  top: -6px;
   width: 18px;
   height: 18px;
   padding: 0;
@@ -893,50 +680,105 @@
   pointer-events: none;
   transition: opacity 120ms ease;
 }
-.hoop-rack[data-open] .item:hover .more,
-.hoop-rack[data-open] .more:focus-visible,
-.hoop-rack[data-open] .more[aria-expanded='true'] {
+.hoop-threads .item:hover .more,
+.hoop-threads .more:focus-visible,
+.hoop-threads .more[aria-expanded='true'] {
   opacity: 1;
   pointer-events: auto;
 }
-.hoop-rack .add {
-  position: relative;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  margin: 2px 0 10px 10px;
-  border: 1.5px dashed rgba(42, 35, 31, 0.3);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--ui-muted);
-  font: 400 20px/1 var(--ui-font);
-  cursor: pointer;
-  transition: opacity 180ms ease;
-}
-.hoop-rack .add:hover {
-  border-color: var(--ui-ink);
-  color: var(--ui-ink);
-}
-.hoop-rack button:focus-visible {
+.hoop-threads .more:focus-visible {
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
 }
-.hoop-rack .tip {
-  position: fixed;
-  transform: translateY(-50%);
-  padding: 5px 8px;
-  border-radius: 6px;
-  background: var(--ui-ink);
-  color: var(--ui-bg);
-  font: 12px/1.2 var(--ui-font);
-  white-space: nowrap;
+.hoop-threads .stack {
+  display: block;
+  width: 58px;
+}
+.hoop-threads .stack[aria-expanded='true'] {
+  background: var(--ui-hover);
+}
+.hoop-threads .stack .fan {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: linear-gradient(to right, #000 30%, transparent 88%);
+  mask-image: linear-gradient(to right, #000 30%, transparent 88%);
   pointer-events: none;
 }
+.hoop-threads .stack .fan > span {
+  position: absolute;
+  top: 8px;
+  left: calc(6px + var(--i) * 9px);
+  z-index: calc(3 - var(--i));
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: 3px 0 6px rgba(20, 12, 6, 0.45); /* each skein shades the one tucked behind it */
+}
+.hoop-threads .stack .count {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 600 11.5px/1 var(--ui-font);
+  color: var(--ui-ink);
+}
+.hoop-threads .add span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  border: 1.5px dashed rgba(42, 35, 31, 0.3);
+  border-radius: 50%;
+  color: var(--ui-muted);
+  font: 400 18px/1 var(--ui-font);
+}
+.hoop-threads .add:hover span {
+  border-color: var(--ui-ink);
+  color: var(--ui-ink);
+}
+.hoop-threads .add[aria-disabled='true'] {
+  cursor: default;
+  background: transparent;
+}
+.hoop-threads .add[aria-disabled='true'] span {
+  opacity: 0.35;
+  border-color: rgba(42, 35, 31, 0.3);
+  color: var(--ui-muted);
+}
+/* The elevated tray: every thread, in a second toolbar right above the first. */
+.hoop-thread-tray {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 16px);
+  translate: -50% 0;
+  display: flex;
+  gap: 2px;
+  padding: 6px;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-line);
+  border-radius: 14px;
+  box-shadow: var(--ui-shadow);
+  animation: hoop-card-in 0.14s ease-out;
+}
+/* Lift the toast clear of the tray while it's open. */
+.hoop-toolbar:has(.hoop-thread-tray) ~ .hoop-toast {
+  bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 136px);
+}
+/* Bridges the gap down to the toolbar, so the pointer can cross it without the tray closing. */
+.hoop-thread-tray::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 16px;
+}
 @media (prefers-reduced-motion: reduce) {
-  .hoop-rack .panel,
-  .hoop-rack .item,
-  .hoop-rack li,
-  .hoop-rack .panel::before {
+  .hoop-thread-tray {
+    animation: none;
+  }
+  .hoop-threads .more {
     transition: none;
   }
 }
@@ -1040,7 +882,7 @@
   cursor: pointer;
 }
 
-/* Thread picker: floats beside the rack. */
+/* Thread picker: floats above the toolbar, where the threads are. */
 .hoop-picker-backdrop {
   position: fixed;
   inset: 0;
@@ -1048,11 +890,11 @@
 }
 .hoop-picker {
   position: fixed;
-  left: calc(max(16px, env(safe-area-inset-left, 0px)) + 80px);
-  top: 50%;
-  transform: translateY(-50%);
+  left: 50%;
+  bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 66px);
+  transform: translateX(-50%);
   width: 300px;
-  max-height: calc(100vh - 32px);
+  max-height: calc(100vh - 98px);
   overflow-y: auto;
   padding: 14px 16px 16px;
   background: var(--ui-bg);
@@ -1065,8 +907,6 @@
 }
 @media (max-width: 520px) {
   .hoop-picker {
-    left: 50%;
-    transform: translate(-50%, -50%);
     width: calc(100vw - 32px);
   }
 }
@@ -1347,9 +1187,6 @@
 @media (prefers-reduced-motion: reduce) {
   .hoop-toast span {
     animation: none;
-  }
-  .hoop-rack .spool {
-    transition: none;
   }
 }
 

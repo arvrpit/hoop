@@ -10,13 +10,11 @@ import { useApp } from '../state/app';
 import { fader } from '../state/flow';
 import { useHoop } from '../state/store';
 import { IntentOverlay } from '../ui/intentOverlay';
-import { Legend } from '../ui/Legend';
 import { Credit, ProductPanel } from '../ui/ProductPanel';
 import { ConfirmDialog } from '../ui/Dialog';
 import { DownloadButton, FinishedPanel } from '../ui/FinishedPanel';
 import { SaveButton, StitchChrome, ZoomControl } from '../ui/StitchChrome';
 import { Toolbar } from '../ui/Toolbar';
-import { ThreadRack } from '../ui/ThreadRack';
 import { ThreadPicker } from '../ui/ThreadPicker';
 import { Toast } from '../ui/Toast';
 import { Onboarding } from '../ui/Onboarding';
@@ -86,10 +84,8 @@ export function AppScreen() {
       {!hideUi && screen === 'stitch' && (
         <>
           <Toolbar />
-          <ThreadRack />
           <ThreadPicker />
           <Toast />
-          <Legend />
           <StitchChrome />
           <SaveButton />
           <ZoomControl />

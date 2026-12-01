@@ -1,9 +1,11 @@
-// The thread rack (spec 8.1): one skein per thread, in a drawer tucked off the left edge. Only the
-// thread on the needle peeks out; hovering the left edge (or tabbing in, or tapping the peeking
-// skein) slides the drawer out. The thread on the needle always sits a little out of line.
-// Click a skein (or press 1–9) to put it on the needle; if it has an unfinished line, stitching
-// picks up from its last hole. ⋯ (or right-click) edits, renames or removes a thread; + adds one.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+// The thread rack (spec 8.1), as a group in the bottom toolbar. Up to `tuning.threadSlots` threads
+// sit in the toolbar; with more, the last slot becomes a stack of the hidden ones (tucked behind each
+// other under a shadow, fading out under a gradient, with a "+n" count). Hovering the stack (or
+// tabbing to it, or tapping it) lifts an elevated tray above the toolbar with every thread.
+// The thread on the needle is always in the toolbar. Click a skein (or press 1–9) to put it on the
+// needle; if it has an unfinished line, stitching picks up from its last hole. ⋯ (or right-click)
+// edits, renames or removes a thread; + adds one, up to `tuning.maxThreads`.
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { threadMaterials, tuning } from '../tuning';
 import type { Thread } from '../model/types';
@@ -12,99 +14,110 @@ import { askConfirm, useUi } from '../state/ui';
 import { useHoop } from '../state/store';
 import { Skein } from './Skein';
 
+/** Which threads sit in the toolbar: all of them if they fit, else the first few plus the one on the needle. */
+function splitThreads<T extends { id: string }>(threads: T[], activeId: string | null, slots: number) {
+  if (threads.length <= slots) return { shown: threads, hidden: [] as T[] };
+  let shown = threads.slice(0, slots - 1); // the last slot is the stack
+  const active = threads.find((t) => t.id === activeId);
+  if (active && !shown.includes(active)) shown = [...shown.slice(0, -1), active];
+  return { shown, hidden: threads.filter((t) => !shown.includes(t)) };
+}
+
 export function ThreadRack() {
   const threads = useSession((s) => s.threads);
   const activeId = useSession((s) => s.thread?.id ?? null);
   const openIds = useSession((s) => s.openThreadIds);
   const pickerOpen = useUi((s) => s.picker !== null);
   const [menu, setMenu] = useState<{ id: string; rect: DOMRect } | null>(null);
-  const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
-  const drawer = useDrawer(!!menu || pickerOpen);
-  const items = useRef(new Map<string, HTMLElement>());
-  useRethreadGlint(activeId, items.current);
+  const root = useRef<HTMLDivElement>(null);
+  const tray = useTray(root, !!menu, pickerOpen);
+  useRethreadGlint(activeId, root);
 
-  const showTip = (el: HTMLElement, text: string) => {
-    const r = el.getBoundingClientRect();
-    setTip({ text, x: r.right + 12, y: r.top + r.height / 2 });
+  const { shown, hidden } = splitThreads(threads, activeId, tuning.threadSlots);
+  const full = threads.length >= tuning.maxThreads;
+
+  const item = (t: Thread) => {
+    const i = threads.indexOf(t);
+    const mat = threadMaterials[t.material].label;
+    const line = openIds.includes(t.id);
+    const tip = `${t.name} · ${mat}, ${t.strands} ${t.strands === 1 ? 'strand' : 'strands'}${line ? ' · line in progress' : ''}${i < 9 ? ` · ${i + 1}` : ''}`;
+    const openMenu = (el: HTMLElement) =>
+      setMenu(menu?.id === t.id ? null : { id: t.id, rect: el.getBoundingClientRect() });
+    return (
+      <div key={t.id} className="item" data-thread={t.id}>
+        <button
+          className="hoop-tool spool"
+          aria-pressed={t.id === activeId}
+          aria-label={`${t.name}${i < 9 ? ` (${i + 1})` : ''}`}
+          aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
+          data-tip={tip}
+          onClick={() => session.pickThread(t.id)}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            openMenu(e.currentTarget);
+          }}
+        >
+          <Skein thread={t} />
+          {i < 9 && <span className="badge">{i + 1}</span>}
+          {line && <span className="open" aria-hidden />}
+        </button>
+        <button
+          className="more"
+          aria-label={`More for ${t.name}`}
+          aria-haspopup="menu"
+          aria-expanded={menu?.id === t.id}
+          onClick={(e) => openMenu(e.currentTarget.parentElement!)}
+        >
+          <span aria-hidden>⋯</span>
+        </button>
+      </div>
+    );
   };
 
   return (
-    <div className="hoop-rack" data-open={drawer.open || undefined} ref={drawer.ref} {...drawer.handlers}>
-      <div className="edge" aria-hidden />
-      <div className="panel" role="toolbar" aria-label="Threads" aria-orientation="vertical">
-        <ul>
-          {threads.map((t, i) => {
-            const active = t.id === activeId;
-            const mat = threadMaterials[t.material].label;
-            const text = `${t.name} · ${mat}, ${t.strands} ${t.strands === 1 ? 'strand' : 'strands'}${openIds.includes(t.id) ? ' · line in progress' : ''}`;
-            return (
-              <li
-                key={t.id}
-                data-active={active || undefined}
-                ref={(el) => {
-                  if (el) items.current.set(t.id, el);
-                  else items.current.delete(t.id);
-                }}
-              >
-                <div className="item">
-                  <button
-                    className="spool"
-                    aria-pressed={active}
-                    aria-label={`${t.name}${i < 9 ? ` (${i + 1})` : ''}`}
-                    aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
-                    onClick={() => session.pickThread(t.id)}
-                    onPointerEnter={(e) => e.pointerType === 'mouse' && showTip(e.currentTarget, text)}
-                    onPointerLeave={() => setTip(null)}
-                    onFocus={(e) =>
-                      e.currentTarget.matches(':focus-visible') && showTip(e.currentTarget, text)
-                    }
-                    onBlur={() => setTip(null)}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      setTip(null);
-                      setMenu({ id: t.id, rect: e.currentTarget.getBoundingClientRect() });
-                    }}
-                  >
-                    <Skein thread={t} />
-                    {i < 9 && <span className="badge">{i + 1}</span>}
-                    {openIds.includes(t.id) && <span className="open" aria-hidden />}
-                  </button>
-                  <button
-                    className="more"
-                    aria-label={`More for ${t.name}`}
-                    aria-haspopup="menu"
-                    aria-expanded={menu?.id === t.id}
-                    onClick={(e) => {
-                      setTip(null);
-                      setMenu(
-                        menu?.id === t.id
-                          ? null
-                          : { id: t.id, rect: e.currentTarget.parentElement!.getBoundingClientRect() },
-                      );
-                    }}
-                  >
-                    <span aria-hidden>⋯</span>
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+    <div className="hoop-threads" role="group" aria-label="Threads" ref={root} onKeyDown={tray.onKeyDown}>
+      {shown.map(item)}
+      {hidden.length > 0 && (
         <button
-          className="add"
-          aria-label="Add a thread"
-          onClick={() => useUi.getState().openPicker({ mode: 'add' })}
-          onPointerEnter={(e) => e.pointerType === 'mouse' && showTip(e.currentTarget, 'Add a thread')}
-          onPointerLeave={() => setTip(null)}
+          className="hoop-tool stack"
+          aria-label={`All threads (${hidden.length} more)`}
+          aria-expanded={tray.open}
+          aria-controls="hoop-thread-tray"
+          {...tray.handlers}
+          onClick={tray.toggle}
         >
-          <span aria-hidden>+</span>
+          <span className="fan" aria-hidden>
+            {hidden.slice(0, 3).map((t, i) => (
+              <span key={t.id} style={{ '--i': i } as CSSProperties}>
+                <Skein thread={t} />
+              </span>
+            ))}
+          </span>
+          <span className="count" aria-hidden>
+            +{hidden.length}
+          </span>
         </button>
-      </div>
-      {tip && drawer.open && (
-        <div className="tip" style={{ left: tip.x, top: tip.y }} aria-hidden>
-          {tip.text}
+      )}
+      {hidden.length > 0 && tray.open && (
+        <div
+          id="hoop-thread-tray"
+          className="hoop-thread-tray"
+          role="group"
+          aria-label="All threads"
+          {...tray.handlers}
+        >
+          {threads.map(item)}
         </div>
       )}
+      <button
+        className="hoop-tool add"
+        aria-label="Add a thread"
+        data-tip={full ? `Up to ${tuning.maxThreads} threads in one piece` : 'Add a thread'}
+        aria-disabled={full || undefined}
+        onClick={() => !full && useUi.getState().openPicker({ mode: 'add' })}
+      >
+        <span aria-hidden>+</span>
+      </button>
       {menu && (
         <ThreadMenu
           thread={threads.find((t) => t.id === menu.id)}
@@ -118,77 +131,68 @@ export function ThreadRack() {
 }
 
 /**
- * Open while the mouse is over the left edge or the drawer, while a keyboard user is in it, after a
- * tap on the peeking skein (until a tap elsewhere), and while its menu or the thread picker is open.
+ * The elevated tray: open while the mouse is over the stack or the tray, while a keyboard user is
+ * in it, after a click or tap on the stack (until a click elsewhere), and while a thread's menu is
+ * open. The thread picker takes its place.
  */
-function useDrawer(held: boolean) {
-  const ref = useRef<HTMLDivElement>(null);
+function useTray(root: RefObject<HTMLDivElement | null>, held: boolean, pickerOpen: boolean) {
   const [hover, setHover] = useState(false);
   const [keyboard, setKeyboard] = useState(false);
   const [pinned, setPinned] = useState(false);
   const timer = useRef(0);
-  const swallow = useRef(false);
-  const open = hover || keyboard || pinned || held;
+  const quiet = useRef(false); // focus handed back to the stack by Escape doesn't reopen the tray
+  const open = (hover || keyboard || pinned || held) && !pickerOpen;
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     if (!pinned) return;
     const away = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node) && !(e.target as Element).closest?.('[data-modal]'))
-        setPinned(false);
+      const t = e.target as Element;
+      if (!t.closest?.('.hoop-thread-tray, .hoop-threads .stack, [data-modal]')) setPinned(false);
     };
     window.addEventListener('pointerdown', away);
     return () => window.removeEventListener('pointerdown', away);
   }, [pinned]);
+  useEffect(() => {
+    if (pickerOpen) setPinned(false);
+  }, [pickerOpen]);
 
   return {
-    ref,
     open,
+    toggle: () => setPinned((p) => !p),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key !== 'Escape' || !open) return;
+      setPinned(false);
+      setKeyboard(false);
+      setHover(false);
+      quiet.current = true;
+      root.current?.querySelector<HTMLElement>('.stack')?.focus();
+      quiet.current = false;
+    },
     handlers: {
       onPointerEnter: (e: React.PointerEvent) => {
         if (e.pointerType === 'touch') return;
         clearTimeout(timer.current);
         setHover(true);
       },
-      // Also on move: right after a screen change the browser may not report the enter.
-      onPointerMove: (e: React.PointerEvent) => {
-        if (e.pointerType === 'touch' || hover) return;
-        clearTimeout(timer.current);
-        setHover(true);
-      },
       onPointerLeave: (e: React.PointerEvent) => {
         if (e.pointerType === 'touch') return;
         clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => setHover(false), tuning.rackCloseDelayMs);
-      },
-      // A tap on the closed drawer only opens it (no hover on touch screens).
-      onPointerDownCapture: (e: React.PointerEvent) => {
-        if (e.pointerType === 'touch' && !open) {
-          setPinned(true);
-          swallow.current = true;
-        }
-      },
-      onClickCapture: (e: React.MouseEvent) => {
-        if (!swallow.current) return;
-        swallow.current = false;
-        e.stopPropagation();
-        e.preventDefault();
+        timer.current = window.setTimeout(() => setHover(false), tuning.trayCloseDelayMs);
       },
       onFocus: (e: React.FocusEvent) => {
-        if ((e.target as HTMLElement).matches(':focus-visible')) setKeyboard(true);
+        if (!quiet.current && (e.target as HTMLElement).matches(':focus-visible')) setKeyboard(true);
       },
       onBlur: (e: React.FocusEvent) => {
-        if (!ref.current?.contains(e.relatedTarget as Node)) setKeyboard(false);
-      },
-      onKeyDown: (e: React.KeyboardEvent) => {
-        if (e.key === 'Escape') (document.activeElement as HTMLElement | null)?.blur();
+        const next = e.relatedTarget as Element | null;
+        if (!next?.closest?.('.hoop-thread-tray, .hoop-threads .stack')) setKeyboard(false);
       },
     },
   };
 }
 
-/** The skein that goes on the needle glints as it slides out (never blocks the next click). */
-function useRethreadGlint(activeId: string | null, items: Map<string, HTMLElement>) {
+/** The skein that goes on the needle glints (never blocks the next click). */
+function useRethreadGlint(activeId: string | null, root: RefObject<HTMLDivElement | null>) {
   const prev = useRef(activeId);
   const reduce = useHoop((s) => s.reducedMotion);
   useEffect(() => {
@@ -196,19 +200,19 @@ function useRethreadGlint(activeId: string | null, items: Map<string, HTMLElemen
     const first = prev.current === null;
     prev.current = activeId;
     if (first || !activeId) return;
-    const el = items.get(activeId)?.querySelector<HTMLElement>('.hoop-skein');
-    if (!el || !el.animate) return;
     const system = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce === 'on' || (reduce === 'system' && system)) return;
-    el.animate(
-      [
-        { transform: 'scale(1)', filter: 'brightness(1)' },
-        { transform: 'scale(1.12)', filter: 'brightness(1.35)', offset: 0.35 },
-        { transform: 'scale(1)', filter: 'brightness(1)' },
-      ],
-      { duration: tuning.rethreadMs, easing: 'cubic-bezier(.2,.8,.2,1)' },
+    root.current?.querySelectorAll<HTMLElement>(`[data-thread="${activeId}"] .hoop-skein`).forEach((el) =>
+      el.animate?.(
+        [
+          { transform: 'scale(1)', filter: 'brightness(1)' },
+          { transform: 'scale(1.12)', filter: 'brightness(1.35)', offset: 0.35 },
+          { transform: 'scale(1)', filter: 'brightness(1)' },
+        ],
+        { duration: tuning.rethreadMs, easing: 'cubic-bezier(.2,.8,.2,1)' },
+      ),
     );
-  }, [activeId, items, reduce]);
+  }, [activeId, root, reduce]);
 }
 
 function ThreadMenu({
@@ -225,12 +229,6 @@ function ThreadMenu({
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(thread?.name ?? '');
   const box = useRef<HTMLDivElement>(null);
-  const [top, setTop] = useState(anchor.top);
-
-  useLayoutEffect(() => {
-    const h = box.current?.offsetHeight ?? 0;
-    setTop(Math.max(8, Math.min(anchor.top, window.innerHeight - h - 8)));
-  }, [anchor, renaming]);
 
   useEffect(() => {
     const away = (e: PointerEvent) => {
@@ -268,7 +266,11 @@ function ThreadMenu({
     onClose();
   };
 
-  const style: CSSProperties = { left: anchor.right + 10, top };
+  // Above the skein (the toolbar sits at the bottom), kept on screen.
+  const style: CSSProperties = {
+    left: Math.max(8, Math.min(anchor.left, window.innerWidth - 220)),
+    bottom: window.innerHeight - anchor.top + 10,
+  };
   return createPortal(
     <div
       ref={box}

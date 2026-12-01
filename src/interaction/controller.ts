@@ -147,8 +147,6 @@ export function attachInteraction(el: HTMLElement, overlay: IntentOverlay, fadeE
     const res = session.click(p);
     if (res.status === 'refused') overlay.tug();
     if (res.status === 'crowded') overlay.tug();
-    if (res.change && session.engine.piece.runs.some((r) => r.punctures.length > 0))
-      useUi.getState().markSeen();
     refresh();
   }
 
@@ -299,8 +297,6 @@ export function attachInteraction(el: HTMLElement, overlay: IntentOverlay, fadeE
       if (t) session.pickThread(t.id);
     } else if (key === '=' || key === '+' || key === '-' || key === '_') {
       zoomBy(key === '-' || key === '_' ? 1 / 1.25 : 1.25);
-    } else if (e.key === '?') {
-      useUi.getState().setLegend(!useUi.getState().legendOpen);
     } else return;
     refresh();
   };

@@ -3,7 +3,7 @@
 #include "common/noise.glsl"
 #include "common/lighting.glsl"
 
-uniform int uFabricKind;      // 0 plain weave (cotton, linen, canvas), 1 aida block weave, 2 felt, 3 jersey knit
+uniform int uFabricKind;      // 0 plain weave (cotton, linen, canvas), 1 aida block weave, 2 felt
 uniform vec3 uFabricColor;    // linear RGB
 uniform float uThreadsPerMm;
 uniform float uYarnWidth;
@@ -196,76 +196,6 @@ Surf aidaWeave(vec2 p, float dYarn, float dGap, float dFine) {
   return s;
 }
 
-// Jersey knit (T-shirt fabric): columns of V-shaped loops. The opening between a loop's two legs,
-// just below the tip of the loop above, is where the needle goes through; it sits on the hole lattice.
-float jerseyLeg(float X, float Y, float side, float hw, out float gx, out float gy) {
-  if (Y < -0.2 || Y > 1.2) return -1.0;
-  float slope = 0.3;
-  float lx = side * (0.1 + slope * Y);
-  float cs = inversesqrt(1.0 + slope * slope);
-  float pd = (X - lx) * cs;
-  float t = pd / hw;
-  gx = 0.0;
-  gy = 0.0;
-  if (abs(t) >= 1.0) return -1.0;
-  float pr = sqrt(1.0 - t * t);
-  float dp = -t / max(pr, 0.25) / hw * cs; // d(profile)/dX
-  float along = 0.75 + 0.25 * sin(PI * clamp(Y, 0.0, 1.0));
-  gx = dp * along;
-  gy = -dp * side * slope * along;
-  return pr * along;
-}
-
-Surf jerseyKnit(vec2 p, float dYarn, float dGap, float dFine) {
-  float s = uHoleSpacing;
-  vec2 q = vec2(p.x / s + 0.5, p.y / s + 0.7);
-  vec2 cell = floor(q);
-  float hw = uYarnWidth * 0.5;
-  float best = -1.0;
-  vec2 g = vec2(0.0);
-  float wale = 0.0;
-  float course = 0.0;
-  float yy = 0.0;
-  // Loops overlap their neighbours left/right and the rows above/below.
-  for (int j = -1; j <= 1; j++) {
-    float Y = q.y - cell.y - float(j);
-    for (int k = -1; k <= 1; k++) {
-      float X = q.x - cell.x - 0.5 - float(k);
-      for (int sd = 0; sd < 2; sd++) {
-        float side = sd == 0 ? -1.0 : 1.0;
-        float gx, gy;
-        float h = jerseyLeg(X, Y, side, hw, gx, gy) + 0.02 * float(j); // a row sits on the one below
-        if (h > best) {
-          best = h;
-          g = vec2(gx, gy);
-          wale = cell.x + float(k);
-          course = cell.y + float(j);
-          yy = Y;
-        }
-      }
-    }
-  }
-  Surf su;
-  if (best > 0.0) {
-    su.h = best * uYarnHeight;
-    su.grad = g * uYarnHeight * dYarn;
-    su.ao = mix(0.62, 1.0, best);
-    float tone = 1.0 + uColorVar * (2.0 * hash1i(int(wale) * 7 + 11) - 1.0) + uColorVar * 0.5 * (2.0 * hash1i(int(course) * 13 + 5) - 1.0);
-    su.tone = tone * (1.0 + 0.08 * yarnTexture(yy * 1.5, best, wale * 0.37, dFine));
-    su.yarnDir = normalize(vec2(0.3, 1.0));
-  } else {
-    su.h = -0.2;
-    su.grad = vec2(0.0);
-    su.ao = 0.42;
-    su.tone = 0.85;
-    su.yarnDir = vec2(0.0);
-  }
-  float d = best > 0.0 ? dYarn : dGap;
-  su.ao = mix(0.8, su.ao, d);
-  su.tone = mix(1.0, su.tone, max(d, 0.4));
-  return su;
-}
-
 // Felt: matted fibres. Short curved fibre segments at random angles in a few layers, over soft clumps.
 float feltFibreLayer(vec2 q, float seed, out float tone) {
   vec2 cell = floor(q);
@@ -348,11 +278,10 @@ void main() {
   } else {
     float pitch = 1.0 / uThreadsPerMm;
     float dYarn = smoothstep(2.2, 5.5, pitch / px);
-    float gapMm = uFabricKind == 1 ? uHoleSize : uFabricKind == 3 ? 0.3 * pitch : (1.0 - uYarnWidth) * pitch;
+    float gapMm = uFabricKind == 1 ? uHoleSize : (1.0 - uYarnWidth) * pitch;
     float dGap = smoothstep(0.8, 2.2, gapMm / px) * dYarn;
     float dFine = smoothstep(4.0, 9.0, pitch / px);
     if (uFabricKind == 1) s = aidaWeave(p, dYarn, dGap, dFine);
-    else if (uFabricKind == 3) s = jerseyKnit(p, dYarn, dGap, dFine);
     else s = plainWeave(p, dYarn, dGap, dFine);
   }
 

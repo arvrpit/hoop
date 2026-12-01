@@ -20,7 +20,7 @@ const steps = [
   },
   {
     title: 'Stitch it',
-    body: 'Pick a stitch and a thread, then click from hole to hole. Add colours to the thread rack and switch between them as you go.',
+    body: 'Pick a stitch and a thread, then click from hole to hole. Add colours in the toolbar and switch between them as you go.',
     src: img('3-stitch'),
     alt: 'The tree stitched in the hoop: a brown trunk, green satin leaves and red French knots',
   },

@@ -1,6 +1,6 @@
 // M4 reference scenario (SPEC §11): a tree on a tote bag. Brown back-stitch trunk, green satin
 // leaves, back to brown to carry the branch on from its last hole, then red French knots for fruit.
-// Also checks the thread rack, picker, eyedropper, edit/undo and remove, and saves review
+// Also checks the toolbar's threads (and their overflow tray), picker, eyedropper, edit/undo and remove, and saves review
 // screenshots to review/m4/. With ONBOARDING_SHOTS=1 it also writes the onboarding pictures to
 // public/onboarding/.
 import { expect, test, type Page } from '@playwright/test';
@@ -134,25 +134,20 @@ async function cleanShot(page: Page, name: string) {
   await page.evaluate(() => window.__hoop!.flush(2));
 }
 
-/** Open a thread's ⋯ menu: hover its skein (that shows ⋯), then click ⋯. */
+/** Open a thread's ⋯ menu: hover its skein in the toolbar (that shows ⋯), then click ⋯. */
 async function threadMenu(page: Page, name: string) {
-  await openRack(page);
   await page
-    .getByRole('toolbar', { name: 'Threads' })
+    .getByRole('group', { name: 'Threads', exact: true })
     .getByRole('button', { name: new RegExp(`^${name} \\(`) })
+    .first()
     .hover();
-  await page.getByRole('button', { name: `More for ${name}` }).click();
-}
-
-/** Slide the thread drawer out by hovering the left edge. */
-async function openRack(page: Page) {
-  await page.mouse.move(6, 375);
-  await page.waitForFunction(() => document.querySelector('.hoop-rack')?.hasAttribute('data-open'));
-  await page.waitForTimeout(260); // the slide
+  await page
+    .getByRole('button', { name: `More for ${name}` })
+    .first()
+    .click();
 }
 
 async function addThread(page: Page, colour: string, strands = 2) {
-  await openRack(page);
   await page.getByRole('button', { name: 'Add a thread' }).click();
   const picker = page.getByRole('dialog', { name: 'New thread' });
   await expect(picker).toBeVisible();
@@ -197,7 +192,7 @@ test('reference tree: threads, rack, picker, eyedropper, on a tote bag', async (
   await page.evaluate(() => window.__hoop!.set({ zoom: 1.3, focus: { x: 0, y: -2 } }));
   await page.evaluate(() => window.__hoop!.flush(3));
   await expect(
-    page.getByRole('toolbar', { name: 'Threads' }).getByRole('button', { name: 'Bark brown (1)' }),
+    page.getByRole('group', { name: 'Threads', exact: true }).getByRole('button', { name: 'Bark brown (1)' }),
   ).toHaveAttribute('aria-pressed', 'true');
 
   // 1. Brown back-stitch trunk and the start of the right branch; leave the line open.
@@ -244,30 +239,19 @@ test('reference tree: threads, rack, picker, eyedropper, on a tote bag', async (
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}/3-tree.png` });
 
-  // The thread drawer: tucked away with only the thread on the needle peeking out at the left edge;
-  // hovering the edge slides it out, with the thread on the needle sitting out of line.
-  const drawer = page.locator('.hoop-rack');
-  const box = async (name: string) => (await page.getByRole('button', { name }).boundingBox())!;
-  await page.mouse.move(700, 375);
-  await expect(drawer).not.toHaveAttribute('data-open');
-  await page.waitForTimeout(300);
-  const peek = await box('Cherry red (3)');
-  expect(peek.x).toBeLessThan(0);
-  expect(peek.x + peek.width).toBeGreaterThan(12);
-  const hidden = page.locator('.hoop-rack li:not([data-active])').first();
-  expect(await hidden.evaluate((e) => getComputedStyle(e).opacity)).toBe('0');
+  // Three threads all fit in the toolbar (no stack); the one on the needle is pressed.
+  const threadsGroup = page.getByRole('group', { name: 'Threads', exact: true });
+  await expect(threadsGroup.getByRole('button', { name: /^All threads/ })).toHaveCount(0);
+  await expect(threadsGroup.getByRole('button', { name: 'Cherry red (3)' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await threadsGroup.getByRole('button', { name: 'Leaf green (2)' }).hover();
   await page.screenshot({
-    path: `${OUT}/3a-rack-closed.png`,
-    clip: { x: 0, y: 200, width: 300, height: 350 },
+    path: `${OUT}/3a-toolbar-threads.png`,
+    clip: { x: 250, y: 560, width: 700, height: 190 },
   });
-  await openRack(page);
-  const [on, off] = [await box('Cherry red (3)'), await box('Leaf green (2)')];
-  expect(on.x - off.x).toBeGreaterThan(12);
-  expect(off.x).toBeGreaterThan(16);
-  await page.getByRole('button', { name: 'Leaf green (2)' }).hover();
-  await page.screenshot({ path: `${OUT}/3b-rack-open.png`, clip: { x: 0, y: 200, width: 300, height: 350 } });
   await page.mouse.move(700, 375);
-  await expect(drawer).not.toHaveAttribute('data-open');
 
   // Eyedropper: Option+click a leaf picks up green; press and hold on the trunk picks up brown.
   const onLeaf = await screenAt(page, leaves[0]![0]);
@@ -288,7 +272,7 @@ test('reference tree: threads, rack, picker, eyedropper, on a tote bag', async (
   expect(s.thread).toBe('Bark brown');
   expect(s.punctures).toBe(before); // holding doesn't stitch
 
-  // Edit green from the rack menu: Moss recolours its leaves; undo brings Leaf green back.
+  // Edit green from its ⋯ menu: Moss recolours its leaves; undo brings Leaf green back.
   await threadMenu(page, 'Leaf green');
   await page.getByRole('menuitem', { name: 'Edit thread…' }).click();
   const picker = page.getByRole('dialog', { name: 'Edit thread' });
@@ -304,7 +288,8 @@ test('reference tree: threads, rack, picker, eyedropper, on a tote bag', async (
 
   // Shades: picking one selects that swatch; the row stays made from the base colour (it doesn't
   // shift lighter), and the colour card keeps showing the colour it came from.
-  await page.getByRole('button', { name: /^Edit thread: / }).click();
+  await threadMenu(page, 'Bark brown');
+  await page.getByRole('menuitem', { name: 'Edit thread…' }).click();
   const edit = page.getByRole('dialog', { name: 'Edit thread' });
   const shadeRow = edit.getByRole('radiogroup', { name: 'Shades' });
   const shadeSwatch = (name: string) => shadeRow.getByRole('radio', { name, exact: true });
@@ -376,4 +361,78 @@ test('reference tree: threads, rack, picker, eyedropper, on a tote bag', async (
   await cleanShot(page, '4-finished');
 
   expect(errors).toEqual([]);
+});
+
+test('threads overflow: past three a stack, hover lifts a tray with all of them, ten at most', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__hoopPlatform = 'mac';
+  });
+  await page.goto('/?hoop=1&panel=0');
+  await page.waitForFunction(() => !!window.__hoop && !!window.__hoopInteraction);
+  const group = page.getByRole('group', { name: 'Threads', exact: true });
+  const stack = group.getByRole('button', { name: /^All threads/ });
+  const colours = [
+    'Leaf green',
+    'Sunflower',
+    'Coral',
+    'Cherry red',
+    'Rose pink',
+    'Lavender',
+    'Sky blue',
+    'Navy',
+    'Moss',
+  ];
+  for (const [i, c] of colours.entries()) {
+    await addThread(page, c);
+    if (i === 1) await expect(stack).toHaveCount(0); // three threads still fit
+  }
+  expect((await state(page)).threads).toHaveLength(10);
+
+  // Toolbar: thread 1, the one on the needle (Moss, 10th), then the stack of the other eight.
+  await expect(stack).toHaveAccessibleName('All threads (8 more)');
+  const inline = group.locator(':scope > .item .spool');
+  await expect(inline).toHaveCount(2);
+  await expect(inline.nth(1)).toHaveAccessibleName('Moss');
+  await expect(inline.nth(1)).toHaveAttribute('aria-pressed', 'true');
+
+  // Ten is the limit: + says so and does nothing.
+  const add = page.getByRole('button', { name: 'Add a thread' });
+  await expect(add).toHaveAttribute('aria-disabled', 'true');
+  await add.click({ force: true }); // aria-disabled keeps its tooltip; Playwright would wait for it to enable
+  await expect(page.getByRole('dialog', { name: 'New thread' })).toHaveCount(0);
+
+  // Hover the stack: the tray lifts above the toolbar with all ten.
+  await stack.hover();
+  const tray = page.getByRole('group', { name: 'All threads' });
+  await expect(tray).toBeVisible();
+  await expect(tray.locator('.spool')).toHaveCount(10);
+  const [t, b] = [(await tray.boundingBox())!, (await group.boundingBox())!];
+  expect(t.y + t.height).toBeLessThan(b.y);
+  await page.waitForTimeout(200);
+  await page.screenshot({
+    path: `${OUT}/6-thread-tray.png`,
+    clip: { x: 200, y: 520, width: 800, height: 230 },
+  });
+
+  // Pick Coral (4) from the tray: it goes on the needle and takes the second toolbar slot.
+  await tray.getByRole('button', { name: 'Coral (4)' }).click();
+  expect((await state(page)).thread).toBe('Coral');
+  await page.mouse.move(600, 200);
+  await expect(tray).toHaveCount(0);
+  await expect(inline.nth(1)).toHaveAccessibleName('Coral (4)');
+
+  // Keys 1–9 still work; Escape closes a tray opened from the keyboard.
+  await page.keyboard.press('1');
+  expect((await state(page)).thread).toBe('Bark brown');
+  await stack.focus();
+  await page.keyboard.press('Tab'); // into the tray
+  await expect(tray).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(tray).toHaveCount(0);
+  await page.screenshot({
+    path: `${OUT}/6a-thread-stack.png`,
+    clip: { x: 200, y: 520, width: 800, height: 230 },
+  });
 });

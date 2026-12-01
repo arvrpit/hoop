@@ -29,8 +29,10 @@ export const tuning = {
   existingHoleMagnet: 1.6, // × hole spacing: how far away an already-used hole can pull the needle
   existingHoleBias: 0.35, // × hole spacing: a used hole wins only if it is at most this much farther than the nearest free hole (so the next hole along stays reachable for satin)
   longPressMs: 500, // press and hold on a stitch this long to pick up its thread (the eyedropper; or Alt/Option+click)
-  rethreadMs: 550, // the rack's glint when a thread goes on the needle (never blocks clicks)
-  rackCloseDelayMs: 350, // the thread drawer tucks away this long after the pointer leaves it
+  rethreadMs: 550, // a skein's glint when its thread goes on the needle (never blocks clicks)
+  threadSlots: 3, // threads shown in the toolbar; past this the last slot becomes the stack
+  maxThreads: 10, // threads in one piece
+  trayCloseDelayMs: 350, // the elevated thread tray closes this long after the pointer leaves it
 
   // aiming (the intent layer: crosshair, hole ring, guideline; drawn as interface, never as thread)
   guideFrontOpacity: 0.55,
@@ -162,21 +164,6 @@ export const fabrics: Record<FabricId, FabricParams> = {
     holeSizeMm: 0.4,
     fibreScaleMm: 0,
     sheen: 0.02,
-  },
-  jersey: {
-    label: 'Cotton jersey (T-shirt)',
-    holeSpacingMm: 0.7, // the gaps between knit loops: one per loop (wale × course)
-    latticeKind: 'grid',
-    threadsPerMm: 1 / 0.7, // loops per mm
-    defaultColor: { h: 40, s: 12, l: 92 },
-    yarnWidth: 0.52, // loop leg width, as a fraction of the loop
-    yarnHeight: 0.3,
-    crimp: 0,
-    colorVariation: 0.018,
-    slub: 0,
-    holeSizeMm: 0,
-    fibreScaleMm: 0,
-    sheen: 0.03,
   },
   canvas: {
     label: 'Cotton canvas (tote)',

@@ -2,7 +2,7 @@
 
 export type Vec2 = { x: number; y: number }; // mm, hoop space, origin = hoop centre, +y up
 
-export type FabricId = 'cotton' | 'linen' | 'aida14' | 'felt' | 'jersey' | 'canvas';
+export type FabricId = 'cotton' | 'linen' | 'aida14' | 'felt' | 'canvas';
 export type ThreadMaterial = 'floss' | 'perle' | 'silk' | 'wool';
 export type StitchType = 'running' | 'back' | 'satin' | 'knot';
 

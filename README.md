@@ -15,21 +15,20 @@ credited at the bottom right). Pick a colour and a hoop size (100 / 150 /
 200 mm), then drag the hoop or use a preset spot. Under **Design** you can draw with a pen, rub out, or upload a PNG, JPEG
 or SVG and move, size and turn it; it's a guide you stitch over, like a washable transfer pen, and it's cut to the hoop.
 On a first visit, **How it works** shows the four steps with pictures (reopen it under Start stitching).
-**Start stitching** turns to face the hoop and opens the hoop view on that product's fabric (jersey, canvas or linen).
+**Start stitching** turns to face the hoop and opens the hoop view on that product's fabric (woven cotton, canvas or linen; always woven, never knit).
 
 In the hoop view, pick a stitch in the bottom toolbar (R, B, S or K) and click holes; a click makes a hole at any zoom.
 Hover a stitch tool to see a cross-section of what it does. The chevrons on the crosshair point **in** when the next
 click sends the needle down into the fabric, and **out** when it brings it up toward you.
-Threads live in a **drawer** on the left edge (only the thread on the needle peeks out; hover the edge to slide it
-out): click one or press 1–9 to put it on the needle (a thread with an unfinished
-line carries on from its last hole), **+** adds one, and **⋯** edits, renames or removes it. The picker works in RGB, with
+Threads sit in the **bottom toolbar** (up to 10 per piece). Three fit; past that the extra ones tuck into a stack
+with a "+n" count, and hovering it lifts a tray above the toolbar with all of them. Click one or press 1–9 to put it on
+the needle (a thread with an unfinished line carries on from its last hole), **+** adds one, and **⋯** (or right-click)
+edits, renames or removes it. The picker works in RGB, with
 a colour card of floss colours, darker/lighter shades, material and strands, and a live preview drawn with the real
-thread shader. Option/Alt+click, or press and hold, on a stitch to pick up its thread; the toolbar swatch edits the
-thread on the needle.
+thread shader. Option/Alt+click, or press and hold, on a stitch to pick up its thread.
 The camera never moves on its own: zoom with `+` / `−`, the zoom control (bottom right), pinch or the wheel, and press
-**Fit** (Shift+1) to see the whole hoop. Esc switches to the View tool. The **Controls** legend (bottom left, `?`) lists
-everything for your platform: on macOS a two-finger swipe pans and pinch zooms, and on Windows the wheel zooms and
-Space + drag pans. **← Product** goes back and shows your stitches on the product.
+**Fit** (Shift+1) to see the whole hoop. Esc switches to the View tool. On macOS a two-finger swipe pans and pinch
+zooms; on Windows the wheel zooms and Space + drag pans. **← Product** goes back and shows your stitches on the product.
 
 You work on **one piece at a time**: once it has stitches, its product is fixed (picking another product starts a new
 piece). When you're done, **Save & render** (top right of the hoop view) takes the piece out of the hoop, washes off
@@ -48,7 +47,7 @@ URL shortcuts: `?hoop=1` (open straight into the hoop view), `?demo=1&hoop=1` (t
 ## Tuning
 
 Every number that affects look and feel is in **`src/tuning.ts`**, with comments: lighting, shading, the four fabrics
-the six fabrics (four plain-hoop test fabrics plus jersey and canvas) and the four
+the five fabrics (four plain-hoop test fabrics plus canvas; all woven except felt) and the four
 thread materials. Save and the page reloads.
 
 ## Checks
