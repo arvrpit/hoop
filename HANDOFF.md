@@ -14,7 +14,7 @@ _Written 2026-11-24. Paste or attach this file in a new chat to carry on. Projec
 - **Threads moved into the bottom toolbar** (`ui/ThreadRack.tsx`, rendered by `ui/Toolbar.tsx`; the left drawer is gone). Three slots (`tuning.threadSlots`); past that, the first thread + the one on the needle + a faded **stack** with "+n". Hovering the stack lifts an **elevated tray** above the toolbar with all threads (`useTray`). Max **10 threads** (`tuning.maxThreads`, also guarded in `session.addThread`). The picker and ⋯ menus open above the toolbar; the toast lifts above an open tray.
 - **Woven only:** jersey (knit) is deleted from the types, tuning, shader, product texture and dev panel. The T-shirt uses plain-weave cotton (0.45 mm holes) in the hoop and on the 3D model. `session.loadPiece` opens old jersey pieces as cotton.
 - **Checks:** 84 unit tests, e2e m3 / m4 / product / onboarding / webgl-fallback pass. New e2e: `m4.spec.ts` "threads overflow" (10 threads, stack, tray, cap, Esc). Screenshots `review/m4/3a-toolbar-threads.png`, `6-thread-tray.png`, `6a-thread-stack.png`.
-- **Not done:** review page (artifact) not republished; Figma library still shows the drawer and legend.
+- **Review page v10** published (version label "v10: toolbar threads, woven only"), tested under a strict CSP first. **Not done:** the Figma library still shows the drawer and legend.
 
 ## Latest status (end of 2026-11-24)
 
