@@ -1,4 +1,4 @@
-// M3 manual-QA script (SPEC §11 M3) automated, plus the new mode / platform / legend checks.
+// M3 manual-QA script (SPEC §11 M3) automated, plus the new mode / platform checks.
 // Writes review screenshots and a short screen recording to review/m3/.
 import { expect, test, type Page } from '@playwright/test';
 
@@ -38,7 +38,7 @@ async function stitchAt(page: Page, x: number, y: number, wait = 450) {
   await page.waitForTimeout(wait);
 }
 
-/** Jump to a zoom (the default jersey has 0.7 mm holes, so precise clicks need to be zoomed in). */
+/** Jump to a zoom (the default cotton has 0.45 mm holes, so precise clicks need to be zoomed in). */
 async function zoomTo(page: Page, zoom: number) {
   await page.evaluate((z) => window.__hoop!.set({ zoom: z }), zoom);
   await page.evaluate(() => window.__hoop!.flush(3));
@@ -252,21 +252,6 @@ test('Windows: wheel zooms, Space + drag pans', async ({ page }) => {
   s = await st(page);
   expect(s.camera.focus.x).toBeLessThan(f0.x - 3);
   expect(s.punctures).toBe(0);
-  await expect(page.getByText('Space')).toBeVisible();
-});
-
-test('Legend: open on first visit, folds after the first stitch, ? toggles it', async ({ page }) => {
-  await open(page);
-  const header = page.getByRole('button', { name: /Controls/ });
-  await expect(header).toHaveAttribute('aria-expanded', 'true');
-  await page.screenshot({ path: `${OUT}/legend-first-visit.png` });
-  await page.keyboard.press('k');
-  await stitchAt(page, 0, 0);
-  await expect(header).toHaveAttribute('aria-expanded', 'false');
-  await page.keyboard.press('?');
-  await expect(header).toHaveAttribute('aria-expanded', 'true');
-  await page.keyboard.press('?');
-  await expect(header).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('Recording: stitching a small leaf and stem', async ({ browser }) => {

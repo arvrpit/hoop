@@ -7,7 +7,7 @@ import { fabrics } from '../../tuning';
 import { shaders } from '../shaders';
 import { guideUniforms, lightingUniforms, viewUniforms } from './uniforms';
 
-const kinds = { cotton: 0, linen: 0, aida14: 1, felt: 2, jersey: 3, canvas: 0 } as const;
+const kinds = { cotton: 0, linen: 0, aida14: 1, felt: 2, canvas: 0 } as const;
 const size = new THREE.Vector2();
 
 export function Fabric({ shadowTex }: { shadowTex: THREE.Texture }) {

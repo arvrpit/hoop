@@ -1,16 +1,15 @@
-// Bottom toolbar (FigJam-style): View tool, the four stitch tools, the thread on the needle,
+// Bottom toolbar (FigJam-style): View tool, the four stitch tools, the threads (ThreadRack),
 // undo / redo / tie off. Hovering (or focusing) a stitch tool opens a card with a cross-section of
-// what that stitch does. The thread swatch opens the thread picker for the thread on the needle.
+// what that stitch does.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isMac } from '../interaction/projection';
-import { hslToHex } from '../model/color';
 import type { StitchType } from '../model/types';
 import { session, useSession } from '../state/session';
 import { useHoop } from '../state/store';
-import { useUi } from '../state/ui';
 import { tuning } from '../tuning';
 import { StitchDiagram } from './StitchDiagram';
+import { ThreadRack } from './ThreadRack';
 import { stitchGuides } from './stitchGuide';
 import {
   BackIcon,
@@ -33,7 +32,6 @@ const tools: { type: StitchType; label: string; key: string; Icon: () => React.J
 export function Toolbar() {
   const tool = useSession((s) => s.tool);
   const stitchType = useSession((s) => s.stitchType);
-  const thread = useSession((s) => s.thread);
   const canUndo = useSession((s) => s.canUndo);
   const canRedo = useSession((s) => s.canRedo);
   const mod = isMac() ? '⌘' : 'Ctrl+';
@@ -66,23 +64,7 @@ export function Toolbar() {
         </button>
       ))}
       <span className="sep" />
-      <button
-        className="hoop-tool"
-        aria-label={thread ? `Edit thread: ${thread.name}` : 'Add a thread'}
-        data-tip={
-          thread
-            ? `${thread.name} · ${thread.material}, ${thread.strands} strands · click to edit`
-            : 'Add a thread'
-        }
-        onClick={() =>
-          useUi.getState().openPicker(thread ? { mode: 'edit', threadId: thread.id } : { mode: 'add' })
-        }
-      >
-        <span
-          className="hoop-swatch"
-          style={{ background: thread ? hslToHex(thread.color) : 'transparent' }}
-        />
-      </button>
+      <ThreadRack />
       <span className="sep" />
       <button
         className="hoop-tool"

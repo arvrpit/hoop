@@ -1,9 +1,8 @@
-// Small interface state shared by the controls: the onboarding steps and the legend (both
-// remembered per browser), the confirm dialog, the thread picker and short toasts.
+// Small interface state shared by the controls: the onboarding steps (remembered per browser),
+// the confirm dialog, the thread picker and short toasts.
 import { create } from 'zustand';
 import { tuning } from '../tuning';
 
-const KEY = 'hoop.legend';
 const ONBOARDING_KEY = 'hoop.onboarding';
 
 /** First visit (or storage unavailable): show the "how it works" steps. */
@@ -13,16 +12,6 @@ function onboardingSeen(): boolean {
   } catch {
     return false;
   }
-}
-
-function read(): { open: boolean; seen: boolean } {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { open?: boolean; seen?: boolean } | null;
-    if (v && typeof v.open === 'boolean') return { open: v.open, seen: !!v.seen };
-  } catch {
-    /* storage unavailable */
-  }
-  return { open: true, seen: false }; // first visit: open, it doubles as the first-run hint
 }
 
 export interface ConfirmOptions {
@@ -46,21 +35,9 @@ interface UiState {
   showToast: (text: string) => void;
   confirm: (ConfirmOptions & { resolve: (ok: boolean) => void }) | null;
   closeConfirm: (ok: boolean) => void;
-  legendOpen: boolean;
-  legendSeen: boolean; // collapsed itself after the first stitch; never auto-opens again
-  setLegend: (open: boolean) => void;
-  markSeen: () => void;
 }
 
 export const useUi = create<UiState>((set, get) => {
-  const init = read();
-  const save = () => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ open: get().legendOpen, seen: get().legendSeen }));
-    } catch {
-      /* storage unavailable */
-    }
-  };
   let toastTimer = 0;
   return {
     onboarding: !onboardingSeen(),
@@ -86,17 +63,6 @@ export const useUi = create<UiState>((set, get) => {
     closeConfirm: (ok) => {
       get().confirm?.resolve(ok);
       set({ confirm: null });
-    },
-    legendOpen: init.open,
-    legendSeen: init.seen,
-    setLegend: (open) => {
-      set({ legendOpen: open });
-      save();
-    },
-    markSeen: () => {
-      if (get().legendSeen) return;
-      set({ legendSeen: true, legendOpen: false });
-      save();
     },
   };
 });

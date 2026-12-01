@@ -222,14 +222,14 @@ test('product-first flow: set up, design, stitch, see it on the product', async 
   expect(d.strokes[0]!).toBeGreaterThan(8);
   await page.screenshot({ path: `${OUT}/6-pen.png` });
 
-  // Start stitching: the hoop view opens on jersey with the guide traced on it.
+  // Start stitching: the hoop view opens on woven cotton with the guide traced on it.
   await page.getByRole('button', { name: 'Start stitching' }).click();
   await page.waitForFunction(() => (window.__hoop!.app() as AppLike).screen === 'stitch', null, {
     timeout: 10_000,
   });
   await page.waitForFunction(() => !!window.__hoopInteraction);
   await page.waitForTimeout(600);
-  expect(await page.evaluate(() => (window.__hoop!.get() as { fabric: string }).fabric)).toBe('jersey');
+  expect(await page.evaluate(() => (window.__hoop!.get() as { fabric: string }).fabric)).toBe('cotton');
   expect((await design(page)).visible).toBe(true);
   await page.screenshot({ path: `${OUT}/7-hoop-guide.png` });
 

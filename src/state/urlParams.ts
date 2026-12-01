@@ -2,7 +2,7 @@
 import type { FabricId } from '../model/types';
 import type { HoopState } from './store';
 
-const fabricIds: FabricId[] = ['cotton', 'linen', 'aida14', 'felt', 'jersey', 'canvas'];
+const fabricIds: FabricId[] = ['cotton', 'linen', 'aida14', 'felt', 'canvas'];
 
 export function readUrlOverrides(search: string): Partial<HoopState> {
   const q = new URLSearchParams(search);

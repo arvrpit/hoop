@@ -1,7 +1,8 @@
 // Product models in millimetres, each with "panels" whose UVs are mm (u right, v down) so the hoop
 // sits at true size. All three are the owner's Sketchfab GLBs (credits in products.ts).
 import * as THREE from 'three';
-import { knitTextures, weaveTextures } from './textures';
+import { fabrics } from '../../tuning';
+import { weaveTextures } from './textures';
 
 export interface ProductModel {
   root: THREE.Object3D;
@@ -10,7 +11,6 @@ export interface ProductModel {
   setColor: (c: THREE.Color) => void;
 }
 
-let knit: ReturnType<typeof knitTextures> | null = null;
 const weaves = new Map<string, ReturnType<typeof weaveTextures>>();
 const weave = (pitch: number, slub: number) => {
   const key = `${pitch}-${slub}`;
@@ -18,13 +18,13 @@ const weave = (pitch: number, slub: number) => {
   return weaves.get(key)!;
 };
 
-/** The supplied T-shirt (spec 9.3.1): drop Sketchfab's display rotation, metres → mm, our knit. */
+/** The supplied T-shirt (spec 9.3.1): drop Sketchfab's display rotation, metres → mm, our woven cotton. */
 export function prepareTShirt(scene: THREE.Object3D): ProductModel {
-  knit ??= knitTextures();
+  const tex = weave(fabrics.cotton.holeSpacingMm, fabrics.cotton.slub);
   const mat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
-    map: knit.albedo,
-    normalMap: knit.normal,
+    map: tex.albedo,
+    normalMap: tex.normal,
     normalScale: new THREE.Vector2(0.55, 0.55),
     roughness: 0.93,
     sheen: 0.6,

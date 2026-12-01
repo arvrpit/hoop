@@ -28,7 +28,7 @@ export const products: Record<ProductId, ProductDef> = {
   tshirt: {
     id: 'tshirt',
     label: 'T-shirt',
-    fabric: 'jersey',
+    fabric: 'cotton', // woven, never knit: a knit stretches as the needle goes through
     defaultHoop: 150,
     defaultColor: { h: 40, s: 12, l: 92 },
     swatches: [

@@ -58,7 +58,6 @@ export function DevPanel({ hidden }: { hidden: boolean }) {
           Linen: 'linen',
           'Aida 14': 'aida14',
           'Wool felt': 'felt',
-          Jersey: 'jersey',
           Canvas: 'canvas',
         },
         onChange: (v: FabricId, _p: string, ctx: OnChangeCtx) => !ctx.initial && set({ fabric: v }),

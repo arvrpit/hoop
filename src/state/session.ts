@@ -67,7 +67,7 @@ class Session {
   private current: StitchEngine | null = null;
 
   constructor() {
-    this.engine = this.makeBlank('jersey', 150);
+    this.engine = this.makeBlank('cotton', 150);
   }
 
   /** Open the current piece in the hoop with this fabric and hoop size (a blank one if needed). */
@@ -111,7 +111,9 @@ class Session {
 
   /** Make a saved piece the current one (it opens in the hoop on the next activate). */
   loadPiece(piece: Piece): void {
-    this.current = new StitchEngine(cloneData(piece), { stitchType: useSession.getState().stitchType });
+    const p = cloneData(piece);
+    if ((p.fabric as string) === 'jersey') p.fabric = 'cotton'; // saved before knit was dropped (2026-12-01)
+    this.current = new StitchEngine(p, { stitchType: useSession.getState().stitchType });
   }
 
   hasStitches(): boolean {
@@ -220,6 +222,7 @@ class Session {
 
   /** Add a thread to the rack and put it on the needle. */
   addThread(thread: Thread): void {
+    if (this.engine.piece.threads.length >= tuning.maxThreads) return;
     useSession.setState({ tool: 'stitch' });
     this.commit(this.engine.addThread(thread, true));
   }
