@@ -51,8 +51,14 @@ export const TieOffIcon = () => (
     <circle cx="12" cy="12" r="3.5" />
   </svg>
 );
-export const ChevronIcon = () => (
+export const CopyIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden {...s}>
-    <path d="M6 15l6-6 6 6" />
+    <rect x="9" y="9" width="11" height="11" rx="2" />
+    <path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3" />
+  </svg>
+);
+export const CheckIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden {...s}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
   </svg>
 );

@@ -1,13 +1,15 @@
-// Ready-made embroidery colours (the picker's colour card) and plain colour names for new threads.
+// Ready-made embroidery colours (+ gives a new thread the next one) and plain colour names for threads.
 import { converter } from 'culori';
-import { hexToRgb255, type RGB255 } from './color';
+import { threadMaterials } from '../tuning';
+import { hexToRgb255, hslToRgb255, rgb255ToHex, rgb255ToHsl, type RGB255 } from './color';
+import type { Thread } from './types';
 
 export interface NamedColor {
   name: string;
   hex: string;
 }
 
-/** The colour card in the thread picker: one click picks a typical floss colour. */
+/** Typical floss colours, in the order + hands them out. */
 export const flossCard: NamedColor[] = [
   { name: 'Bark brown', hex: '#6f472a' },
   { name: 'Leaf green', hex: '#4f7a3a' },
@@ -88,4 +90,20 @@ let counter = 0;
 export function newThreadId(): string {
   counter += 1;
   return `t-${Date.now().toString(36)}${counter.toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+}
+
+/** The thread + makes: the first floss colour no thread has yet, in the material and strands of `like`. */
+export function nextThread(threads: Thread[], like: Thread | null): Thread {
+  const taken = new Set(threads.map((t) => rgb255ToHex(hslToRgb255(t.color))));
+  const pick = flossCard.find((c) => !taken.has(c.hex)) ?? flossCard[threads.length % flossCard.length]!;
+  return {
+    id: newThreadId(),
+    name: uniqueName(
+      pick.name,
+      threads.map((t) => t.name),
+    ),
+    color: rgb255ToHsl(hexToRgb255(pick.hex)!),
+    material: like?.material ?? 'floss',
+    strands: like?.strands ?? threadMaterials.floss.defaultStrands,
+  };
 }

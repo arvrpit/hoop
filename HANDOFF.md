@@ -8,6 +8,12 @@ _Written 2026-11-24. Paste or attach this file in a new chat to carry on. Projec
 
 ---
 
+## Latest (2026-12-01, second round): thread editing, built and checked
+
+- **Click the thread on the needle** to open its editor; other skeins still pick (`ui/ThreadRack.tsx`). **+** adds `nextThread()` (`model/threadColors.ts`: first unused floss colour, material/strands of the thread on the needle) and opens its editor. ⋯ and right-click open the same menu.
+- **Editor** (`ui/ThreadPicker.tsx`): Figma-style square + hue slider (`SvSquare`), Hex and R/G/B fields with copy buttons (`copyText` falls back to `execCommand('copy')` where the clipboard API is blocked). No Save/Cancel: `session.previewThreads` now also updates the toolbar skeins, and the edit is committed in the editor's unmount cleanup as one undo step. HSV helpers `hsvToRgb255` / `rgb255ToHsv` in `model/color.ts`; `shadeRow` and the colour-card UI are gone. `PickerState` is just `{ threadId }`.
+- **Checks:** 88 unit tests, all e2e pass (m4 now drives +, click-to-edit, the square, hue, copy, autosave and undo). Checked in the in-app browser too. **Review page v12** (+ opens the new thread's editor) published after a strict-CSP test (which caught and fixed a focus bug in the fallback copy). Figma library not updated for this round.
+
 ## Latest (2026-12-01): owner feedback on M4, built and checked
 
 - **Legend removed** (`ui/Legend.tsx`, its CSS, the `?` key and the legend state in `state/ui.ts`).

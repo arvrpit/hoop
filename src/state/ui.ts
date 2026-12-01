@@ -22,8 +22,8 @@ export interface ConfirmOptions {
   danger?: boolean; // the confirm button discards or deletes something
 }
 
-/** The thread picker: adding a new thread, or editing one (optionally straight to its name). */
-export type PickerState = { mode: 'add' } | { mode: 'edit'; threadId: string; focus?: 'name' };
+/** The thread editor: which thread it's open on. */
+export type PickerState = { threadId: string };
 
 interface UiState {
   onboarding: boolean; // the "how it works" steps are open

@@ -147,18 +147,31 @@ async function threadMenu(page: Page, name: string) {
     .click();
 }
 
-async function addThread(page: Page, colour: string, strands = 2) {
+/** Click the thread on the needle: its editor opens. */
+async function openEditor(page: Page) {
+  await page
+    .getByRole('group', { name: 'Threads', exact: true })
+    .locator(':scope > .item .spool[aria-pressed="true"]')
+    .click();
+  const editor = page.getByRole('dialog', { name: 'Edit thread' });
+  await expect(editor).toBeVisible();
+  return editor;
+}
+
+/** + makes a thread in the next floss colour, puts it on the needle and opens its editor; set its
+ *  colour and strands there, and Esc keeps them. */
+async function addThread(page: Page, hex: string, strands = 2) {
   await page.getByRole('button', { name: 'Add a thread' }).click();
-  const picker = page.getByRole('dialog', { name: 'New thread' });
-  await expect(picker).toBeVisible();
-  await picker.getByRole('radio', { name: colour, exact: true }).click();
-  await expect(picker.getByLabel('Name')).toHaveValue(colour);
-  const slider = picker.getByRole('slider', { name: 'Strands' });
+  const editor = page.getByRole('dialog', { name: 'Edit thread' });
+  await expect(editor).toBeVisible();
+  await editor.getByLabel('Hex', { exact: true }).fill(hex);
+  const slider = editor.getByRole('slider', { name: 'Strands' });
   await slider.focus();
-  for (let i = 2; i < strands; i++) await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Home');
+  for (let i = 1; i < strands; i++) await page.keyboard.press('ArrowRight');
   await expect(slider).toHaveValue(String(strands));
-  await picker.getByRole('button', { name: 'Thread needle' }).click();
-  await expect(picker).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(editor).toHaveCount(0);
 }
 
 test('reference tree: threads, rack, picker, eyedropper, on a tote bag', async ({ page }) => {
@@ -204,7 +217,7 @@ test('reference tree: threads, rack, picker, eyedropper, on a tote bag', async (
   expect(Math.hypot(branchEnd.x - 8 * K, branchEnd.y - 8 * K)).toBeLessThan(1);
 
   // 2. Green satin leaves (a new thread from the picker's colour card).
-  await addThread(page, 'Leaf green', 5); // thick, so the satin rows lie edge to edge
+  await addThread(page, '#4f7a3a', 5); // Leaf green, the next floss colour anyway; thick, so the satin rows lie edge to edge
   s = await state(page);
   expect(s.thread).toBe('Leaf green');
   expect(s.needle).toBeNull(); // a fresh thread starts a new line
@@ -230,7 +243,7 @@ test('reference tree: threads, rack, picker, eyedropper, on a tote bag', async (
   await page.keyboard.press('t');
 
   // 4. Red French knots for fruit.
-  await addThread(page, 'Cherry red', 3);
+  await addThread(page, '#b8282e', 3); // + gives Moss; the name follows the colour to Cherry red
   await page.keyboard.press('k');
   await clickHoop(page, fruit, 260);
   s = await state(page);
@@ -272,55 +285,53 @@ test('reference tree: threads, rack, picker, eyedropper, on a tote bag', async (
   expect(s.thread).toBe('Bark brown');
   expect(s.punctures).toBe(before); // holding doesn't stitch
 
-  // Edit green from its ⋯ menu: Moss recolours its leaves; undo brings Leaf green back.
+  // Edit green from its ⋯ menu: Moss shows on its leaves and in the toolbar as you type, is kept
+  // when the editor closes (click outside; no Save or Cancel), and one undo brings Leaf green back.
   await threadMenu(page, 'Leaf green');
   await page.getByRole('menuitem', { name: 'Edit thread…' }).click();
   const picker = page.getByRole('dialog', { name: 'Edit thread' });
-  await expect(picker).toContainText(/Recolours the \d+ stitches/);
-  await picker.getByRole('radio', { name: 'Moss', exact: true }).click();
-  await expect(picker.getByLabel('Hex colour')).toHaveValue('#7d8a3c');
-  await picker.getByRole('button', { name: 'Save' }).click();
+  await expect(picker).toContainText(/recolour the \d+ stitches/);
+  await expect(picker.getByRole('button', { name: /^(Save|Cancel)$/ })).toHaveCount(0);
+  await picker.getByLabel('Hex', { exact: true }).fill('#7d8a3c');
+  await expect(picker.getByLabel('Name')).toHaveValue('Moss');
+  await expect(page.locator('.hoop-threads .spool[aria-label="Moss (2)"]')).toHaveCount(1);
+  await page.mouse.click(40, 300); // outside the editor
+  await expect(picker).toHaveCount(0);
   s = await state(page);
   expect(s.threads[1]).toMatchObject({ name: 'Moss', hex: '#7d8a3c' });
   await page.keyboard.press('Meta+z');
   s = await state(page);
   expect(s.threads[1]).toMatchObject({ name: 'Leaf green', hex: '#4f7a3a' });
 
-  // Shades: picking one selects that swatch; the row stays made from the base colour (it doesn't
-  // shift lighter), and the colour card keeps showing the colour it came from.
-  await threadMenu(page, 'Bark brown');
-  await page.getByRole('menuitem', { name: 'Edit thread…' }).click();
-  const edit = page.getByRole('dialog', { name: 'Edit thread' });
-  const shadeRow = edit.getByRole('radiogroup', { name: 'Shades' });
-  const shadeSwatch = (name: string) => shadeRow.getByRole('radio', { name, exact: true });
-  const rowColours = () =>
-    shadeRow.getByRole('radio').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
-  const row0 = await rowColours();
-  await expect(shadeSwatch('Base colour')).toHaveAttribute('aria-checked', 'true');
-  await shadeSwatch('Lighter').click();
-  await expect(shadeSwatch('Lighter')).toHaveAttribute('aria-checked', 'true');
-  await expect(shadeSwatch('Base colour')).toHaveAttribute('aria-checked', 'false');
-  await expect(edit.getByLabel('Hex colour')).toHaveValue('#8c6c55');
-  await expect(edit.getByLabel('Name')).toHaveValue('Light bark brown');
-  expect(await rowColours()).toEqual(row0);
-  await expect(edit.getByRole('radio', { name: 'Bark brown', exact: true })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-  await shadeSwatch('Much lighter').click();
-  await expect(edit.getByLabel('Hex colour')).toHaveValue('#a9917f');
-  expect(await rowColours()).toEqual(row0);
-  await page.screenshot({ path: `${OUT}/4a-picker-shade.png` });
-
-  await shadeSwatch('Base colour').click();
-  await expect(edit.getByLabel('Hex colour')).toHaveValue('#6f472a');
-  await expect(edit.getByLabel('Name')).toHaveValue('Bark brown');
-
-  // RGB edits and the hex box agree; Cancel leaves the thread alone.
-  await edit.getByLabel('Red value').fill('200');
-  await expect(edit.getByLabel('Hex colour')).toHaveValue('#c8472a');
+  // The colour picker. Clicking the thread on the needle (brown) opens it. RGB and hex agree; the
+  // square (arrow keys) and hue slider move the colour; copy puts hex or RGB on the clipboard.
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const edit = await openEditor(page);
+  const hexBox = edit.getByLabel('Hex', { exact: true });
+  await expect(hexBox).toHaveValue('#6f472a');
+  await expect(edit.getByLabel('Red', { exact: true })).toHaveValue('111');
+  await edit.getByLabel('Red', { exact: true }).fill('200');
+  await expect(hexBox).toHaveValue('#c8472a');
+  const square = edit.getByRole('slider', { name: 'Saturation and brightness' });
+  await square.focus();
+  for (let i = 0; i < 10; i++) await page.keyboard.press('Shift+ArrowUp'); // full brightness
+  for (let i = 0; i < 10; i++) await page.keyboard.press('Shift+ArrowRight'); // full saturation
+  await expect(square).toHaveAttribute('aria-valuetext', 'Saturation 100%, brightness 100%');
+  await expect(hexBox).toHaveValue(/^#ff[0-9a-f]{2}00$/);
+  await edit.getByRole('slider', { name: 'Hue' }).focus();
+  await page.keyboard.press('Home'); // hue 0: red
+  await expect(hexBox).toHaveValue('#ff0000');
+  await expect(edit.getByLabel('Green', { exact: true })).toHaveValue('0');
+  await edit.getByRole('button', { name: 'Copy hex' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('#ff0000');
+  await expect(edit.getByRole('button', { name: 'Copy hex' })).toHaveAttribute('title', 'Copied');
+  await edit.getByRole('button', { name: 'Copy RGB' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('rgb(255, 0, 0)');
   await page.screenshot({ path: `${OUT}/4-picker-edit.png` });
-  await edit.getByRole('button', { name: 'Cancel' }).click();
+  // × keeps the edit too; one undo puts brown back.
+  await edit.getByRole('button', { name: 'Close' }).click();
+  expect((await state(page)).threads[0]).toMatchObject({ hex: '#ff0000' });
+  await page.keyboard.press('Meta+z');
   expect((await state(page)).threads[0]).toMatchObject({ name: 'Bark brown', hex: '#6f472a' });
 
   // Rename from the menu.
@@ -330,8 +341,11 @@ test('reference tree: threads, rack, picker, eyedropper, on a tote bag', async (
   await page.keyboard.press('Enter');
   expect((await state(page)).threads[2]!.name).toBe('Apples');
 
-  // Remove asks first ("This will unpick 6 stitches"); Go back keeps it.
-  await threadMenu(page, 'Apples');
+  // Remove (right-click the skein) asks first ("This will unpick 6 stitches"); Cancel keeps it.
+  await page
+    .getByRole('group', { name: 'Threads', exact: true })
+    .getByRole('button', { name: 'Apples (3)' })
+    .click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Remove' }).click();
   const confirm = page.getByRole('dialog', { name: 'Remove Apples?' });
   await expect(confirm).toContainText(`This will unpick ${fruit.length} stitches`);
@@ -373,35 +387,38 @@ test('threads overflow: past three a stack, hover lifts a tray with all of them,
   await page.waitForFunction(() => !!window.__hoop && !!window.__hoopInteraction);
   const group = page.getByRole('group', { name: 'Threads', exact: true });
   const stack = group.getByRole('button', { name: /^All threads/ });
-  const colours = [
-    'Leaf green',
-    'Sunflower',
-    'Coral',
-    'Cherry red',
-    'Rose pink',
-    'Lavender',
-    'Sky blue',
-    'Navy',
-    'Moss',
-  ];
-  for (const [i, c] of colours.entries()) {
-    await addThread(page, c);
+  const add = page.getByRole('button', { name: 'Add a thread' });
+  for (let i = 0; i < 9; i++) {
+    await add.click(); // straight onto the needle, in the next floss colour, with its editor open
+    const editor = page.getByRole('dialog', { name: 'Edit thread' });
+    await expect(editor).toBeVisible();
+    if (i === 0) {
+      // The editor shows what + picked: the next floss colour, in the thread on the needle's material.
+      await expect(editor.getByLabel('Name')).toHaveValue('Leaf green');
+      await expect(editor.getByLabel('Hex', { exact: true })).toHaveValue('#4f7a3a');
+      await expect(editor.getByRole('radio', { name: 'Floss' })).toHaveAttribute('aria-checked', 'true');
+      await expect(editor.getByRole('slider', { name: 'Strands' })).toHaveValue('2');
+      await page.waitForTimeout(300); // let the toolbar highlight settle
+      await page.screenshot({ path: `${OUT}/6b-new-thread-editor.png` });
+    }
+    await page.keyboard.press('Escape');
+    await expect(editor).toHaveCount(0);
     if (i === 1) await expect(stack).toHaveCount(0); // three threads still fit
   }
   expect((await state(page)).threads).toHaveLength(10);
 
-  // Toolbar: thread 1, the one on the needle (Moss, 10th), then the stack of the other eight.
+  // Toolbar: thread 1, the one on the needle (Navy, 10th), then the stack of the other eight.
   await expect(stack).toHaveAccessibleName('All threads (8 more)');
   const inline = group.locator(':scope > .item .spool');
   await expect(inline).toHaveCount(2);
-  await expect(inline.nth(1)).toHaveAccessibleName('Moss');
+  await expect(inline.nth(1)).toHaveAccessibleName('Navy');
   await expect(inline.nth(1)).toHaveAttribute('aria-pressed', 'true');
 
   // Ten is the limit: + says so and does nothing.
-  const add = page.getByRole('button', { name: 'Add a thread' });
   await expect(add).toHaveAttribute('aria-disabled', 'true');
   await add.click({ force: true }); // aria-disabled keeps its tooltip; Playwright would wait for it to enable
-  await expect(page.getByRole('dialog', { name: 'New thread' })).toHaveCount(0);
+  expect((await state(page)).threads).toHaveLength(10);
+  await expect(page.getByRole('dialog', { name: 'Edit thread' })).toHaveCount(0);
 
   // Hover the stack: the tray lifts above the toolbar with all ten.
   await stack.hover();
@@ -416,12 +433,12 @@ test('threads overflow: past three a stack, hover lifts a tray with all of them,
     clip: { x: 200, y: 520, width: 800, height: 230 },
   });
 
-  // Pick Coral (4) from the tray: it goes on the needle and takes the second toolbar slot.
-  await tray.getByRole('button', { name: 'Coral (4)' }).click();
-  expect((await state(page)).thread).toBe('Coral');
+  // Pick Sunflower (4) from the tray: it goes on the needle and takes the second toolbar slot.
+  await tray.getByRole('button', { name: 'Sunflower (4)' }).click();
+  expect((await state(page)).thread).toBe('Sunflower');
   await page.mouse.move(600, 200);
   await expect(tray).toHaveCount(0);
-  await expect(inline.nth(1)).toHaveAccessibleName('Coral (4)');
+  await expect(inline.nth(1)).toHaveAccessibleName(/^Sunflower \(4\)/);
 
   // Keys 1–9 still work; Escape closes a tray opened from the keyboard.
   await page.keyboard.press('1');

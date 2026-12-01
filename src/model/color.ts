@@ -50,7 +50,7 @@ function clamp01(x: number | undefined): number {
 }
 
 // ---------------------------------------------------------------------------------------------
-// RGB (0–255): what the thread picker edits. Threads still store HSL; these convert both ways.
+// RGB (0–255): what the thread editor shows and takes. Threads still store HSL; these convert both ways.
 
 export type RGB255 = [number, number, number];
 
@@ -80,14 +80,30 @@ export function hexToRgb255(hex: string): RGB255 | null {
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB255;
 }
 
-/** 5 shades from darker to lighter: mixed toward black, the colour itself, mixed toward white. */
-export function shadeRow(c: RGB255, step = 0.2): RGB255[] {
-  return [-2, -1, 0, 1, 2].map((k) => {
-    const t = Math.abs(k) * step;
-    const to = k < 0 ? 0 : 255;
-    return c.map((v) => (k === 0 ? v : Math.round(v + (to - v) * t))) as RGB255;
-  });
+// HSV (0–360, 0–100, 0–100): what the picker's square (saturation × brightness) and hue slider edit.
+export interface HSV {
+  h: number;
+  s: number;
+  v: number;
+}
+
+export function hsvToRgb255(c: HSV): RGB255 {
+  const rgb = toRgb({ mode: 'hsv', h: c.h, s: c.s / 100, v: c.v / 100 });
+  return [rgb.r, rgb.g, rgb.b].map((x) => Math.round(clamp01(x) * 255)) as RGB255;
+}
+
+/** RGB → HSV. Grey has no hue and black no saturation; those keep `prev`'s, so the picker doesn't jump. */
+export function rgb255ToHsv([r, g, b]: RGB255, prev?: HSV): HSV {
+  const c = toHsv({ mode: 'rgb', r: r / 255, g: g / 255, b: b / 255 });
+  const v = clamp01(c.v) * 100;
+  const s = clamp01(c.s) * 100;
+  return {
+    h: s > 0 && v > 0 && Number.isFinite(c.h) ? (c.h as number) : (prev?.h ?? 0),
+    s: v > 0 ? s : (prev?.s ?? 0),
+    v,
+  };
 }
 
 const toHsl = converter('hsl');
+const toHsv = converter('hsv');
 const clamp255 = (v: number) => Math.min(255, Math.max(0, Math.round(v)));
