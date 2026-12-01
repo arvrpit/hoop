@@ -3,11 +3,13 @@
 // other under a shadow, fading out under a gradient, with a "+n" count). Hovering the stack (or
 // tabbing to it, or tapping it) lifts an elevated tray above the toolbar with every thread.
 // The thread on the needle is always in the toolbar. Click a skein (or press 1–9) to put it on the
-// needle; if it has an unfinished line, stitching picks up from its last hole. ⋯ (or right-click)
-// edits, renames or removes a thread; + adds one, up to `tuning.maxThreads`.
+// needle; if it has an unfinished line, stitching picks up from its last hole. Click the one on the
+// needle to open its editor. ⋯ or right-click edits, renames or removes a thread. + adds a thread
+// in the next floss colour straight away, up to `tuning.maxThreads`.
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { threadMaterials, tuning } from '../tuning';
+import { nextThread } from '../model/threadColors';
 import type { Thread } from '../model/types';
 import { session, useSession } from '../state/session';
 import { askConfirm, useUi } from '../state/ui';
@@ -25,7 +27,8 @@ function splitThreads<T extends { id: string }>(threads: T[], activeId: string |
 
 export function ThreadRack() {
   const threads = useSession((s) => s.threads);
-  const activeId = useSession((s) => s.thread?.id ?? null);
+  const active = useSession((s) => s.thread);
+  const activeId = active?.id ?? null;
   const openIds = useSession((s) => s.openThreadIds);
   const pickerOpen = useUi((s) => s.picker !== null);
   const [menu, setMenu] = useState<{ id: string; rect: DOMRect } | null>(null);
@@ -40,18 +43,20 @@ export function ThreadRack() {
     const i = threads.indexOf(t);
     const mat = threadMaterials[t.material].label;
     const line = openIds.includes(t.id);
-    const tip = `${t.name} · ${mat}, ${t.strands} ${t.strands === 1 ? 'strand' : 'strands'}${line ? ' · line in progress' : ''}${i < 9 ? ` · ${i + 1}` : ''}`;
+    const on = t.id === activeId;
+    const tip = `${t.name} · ${mat}, ${t.strands} ${t.strands === 1 ? 'strand' : 'strands'}${line ? ' · line in progress' : ''}${i < 9 ? ` · ${i + 1}` : ''}${on ? ' · click to edit' : ''}`;
     const openMenu = (el: HTMLElement) =>
       setMenu(menu?.id === t.id ? null : { id: t.id, rect: el.getBoundingClientRect() });
     return (
       <div key={t.id} className="item" data-thread={t.id}>
         <button
           className="hoop-tool spool"
-          aria-pressed={t.id === activeId}
+          aria-pressed={on}
+          aria-haspopup={on ? 'dialog' : undefined}
           aria-label={`${t.name}${i < 9 ? ` (${i + 1})` : ''}`}
           aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
           data-tip={tip}
-          onClick={() => session.pickThread(t.id)}
+          onClick={() => (on ? useUi.getState().openPicker({ threadId: t.id }) : session.pickThread(t.id))}
           onContextMenu={(e) => {
             e.preventDefault();
             openMenu(e.currentTarget);
@@ -114,7 +119,12 @@ export function ThreadRack() {
         aria-label="Add a thread"
         data-tip={full ? `Up to ${tuning.maxThreads} threads in one piece` : 'Add a thread'}
         aria-disabled={full || undefined}
-        onClick={() => !full && useUi.getState().openPicker({ mode: 'add' })}
+        onClick={() => {
+          if (full) return;
+          const t = nextThread(threads, active);
+          session.addThread(t);
+          useUi.getState().showToast(`${t.name} is on the needle`);
+        }}
       >
         <span aria-hidden>+</span>
       </button>
@@ -315,7 +325,7 @@ function ThreadMenu({
             role="menuitem"
             onClick={() => {
               onClose();
-              useUi.getState().openPicker({ mode: 'edit', threadId: thread.id });
+              useUi.getState().openPicker({ threadId: thread.id });
             }}
           >
             Edit thread…

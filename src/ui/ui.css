@@ -882,7 +882,17 @@
   cursor: pointer;
 }
 
-/* Thread picker: floats above the toolbar, where the threads are. */
+/* Visually hidden, still read out. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Thread editor: floats above the toolbar, where the threads are. */
 .hoop-picker-backdrop {
   position: fixed;
   inset: 0;
@@ -975,78 +985,127 @@
   font: inherit;
   min-width: 0;
 }
-.hoop-picker .card {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 6px;
+/* The colour picker: saturation × brightness square, hue slider, then hex and RGB to type or copy. */
+.hoop-picker .sv {
+  position: relative;
+  height: 168px;
+  border-radius: 8px;
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--hue));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  cursor: crosshair;
+  touch-action: none;
 }
-.hoop-picker .card button,
-.hoop-picker .shades button {
-  height: 26px;
-  border: 0;
-  border-radius: 7px;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
-  cursor: pointer;
+.hoop-picker .sv:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
 }
-.hoop-picker .card button[aria-checked='true'],
-.hoop-picker .shades button[aria-checked='true'] {
+.hoop-picker .sv .knob {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  box-sizing: border-box;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
   box-shadow:
-    0 0 0 2px var(--ui-bg),
-    0 0 0 4px var(--ui-ink);
+    0 0 0 1px rgba(0, 0, 0, 0.3),
+    0 1px 4px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
 }
-.hoop-picker .shades {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-}
-.hoop-picker .channel {
-  display: grid;
-  grid-template-columns: 14px 1fr 52px;
-  gap: 8px;
-  align-items: center;
-  margin-top: 6px;
-}
-.hoop-picker .channel > span {
-  font-weight: 600;
-  color: var(--ui-muted);
-}
-.hoop-picker .channel.hex {
-  grid-template-columns: 14px 1fr;
-}
-.hoop-picker .channel input[type='number'] {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-/* Colour sliders: the track shows the colours the slider makes. */
-.hoop-picker .channel input[type='range'] {
+.hoop-picker .hue {
   -webkit-appearance: none;
   appearance: none;
+  display: block;
+  width: 100%;
   height: 12px;
-  margin: 0;
+  margin: 12px 0 0;
   border-radius: 6px;
-  background: var(--track);
+  background: linear-gradient(
+    to right,
+    #f00 0%,
+    #ff0 16.67%,
+    #0f0 33.33%,
+    #0ff 50%,
+    #00f 66.67%,
+    #f0f 83.33%,
+    #f00 100%
+  );
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
   cursor: pointer;
 }
-.hoop-picker .channel input[type='range']::-webkit-slider-thumb {
+.hoop-picker .hue::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 16px;
   height: 16px;
+  box-sizing: border-box;
+  border: 3px solid #fff;
   border-radius: 50%;
-  background: #fff;
-  border: 2px solid var(--ui-ink);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  background: var(--thumb);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.3),
+    0 1px 3px rgba(0, 0, 0, 0.3);
 }
-.hoop-picker .channel input[type='range']::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
+.hoop-picker .hue::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 3px solid #fff;
   border-radius: 50%;
-  background: #fff;
-  border: 2px solid var(--ui-ink);
+  background: var(--thumb);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
 }
-.hoop-picker .channel input[type='range']:focus-visible {
+.hoop-picker .hue:focus-visible {
   outline: 2px solid var(--ui-focus);
   outline-offset: 3px;
+}
+.hoop-picker .values {
+  display: grid;
+  grid-template-columns: 30px 1fr 28px;
+  gap: 6px 6px;
+  align-items: center;
+  margin-top: 12px;
+}
+.hoop-picker .values > span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ui-muted);
+}
+.hoop-picker .values .rgb {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.hoop-picker .values input {
+  font-variant-numeric: tabular-nums;
+}
+.hoop-picker .values input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+  text-align: center;
+}
+.hoop-picker .values input[type='number']::-webkit-inner-spin-button,
+.hoop-picker .values input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.hoop-picker .copy {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ui-muted);
+  cursor: pointer;
+}
+.hoop-picker .copy:hover {
+  background: var(--ui-hover);
+  color: var(--ui-ink);
+}
+.hoop-picker .copy svg {
+  width: 16px;
+  height: 16px;
 }
 .hoop-picker .seg {
   display: grid;
@@ -1089,28 +1148,6 @@
 .hoop-picker .note {
   margin: 12px 0 0;
   color: var(--ui-muted);
-}
-.hoop-picker footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 16px;
-}
-.hoop-picker footer button {
-  padding: 9px 14px;
-  border-radius: 10px;
-  font: 600 13px/1.2 var(--ui-font);
-  cursor: pointer;
-}
-.hoop-picker .ghost {
-  border: 1px solid var(--ui-line);
-  background: #fff;
-  color: var(--ui-ink);
-}
-.hoop-picker .primary {
-  border: 0;
-  background: var(--ui-active-bg);
-  color: var(--ui-active-ink);
 }
 .hoop-picker button:focus-visible {
   outline: 2px solid var(--ui-focus);

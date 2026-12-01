@@ -1,8 +1,15 @@
-// M4: the thread picker's RGB maths, colour names, and the eyedropper's hit test.
+// M4: the thread editor's colour maths, the colour + hands out, colour names, and the eyedropper's hit test.
 import { describe, expect, it } from 'vitest';
-import { hexToRgb255, hslToRgb255, rgb255ToHex, rgb255ToHsl, shadeRow } from '../src/model/color';
+import {
+  hexToRgb255,
+  hslToRgb255,
+  hsvToRgb255,
+  rgb255ToHex,
+  rgb255ToHsl,
+  rgb255ToHsv,
+} from '../src/model/color';
 import { distToSegment, threadUnder } from '../src/model/eyedropper';
-import { colorName, flossCard, uniqueName } from '../src/model/threadColors';
+import { colorName, flossCard, nextThread, uniqueName } from '../src/model/threadColors';
 import type { Knot, Stitch } from '../src/model/types';
 import { threadMaterials } from '../src/tuning';
 import { brown, green, red } from './helpers';
@@ -23,15 +30,29 @@ describe('RGB thread colours', () => {
     expect(hexToRgb255('green')).toBeNull();
   });
 
-  it('makes 5 shades from darker to lighter with the colour in the middle', () => {
-    const c = hexToRgb255('#4f7a3a')!;
-    const row = shadeRow(c);
-    expect(row).toHaveLength(5);
-    expect(row[2]).toEqual(c);
-    const sum = (x: number[]) => x.reduce((a, b) => a + b, 0);
-    for (let i = 1; i < 5; i++) expect(sum(row[i]!)).toBeGreaterThan(sum(row[i - 1]!));
-    expect(row[0]!.every((v, i) => v <= c[i]!)).toBe(true); // darker: toward black
-    expect(row[4]!.every((v, i) => v >= c[i]!)).toBe(true); // lighter: toward white
+  it('round-trips RGB through HSV exactly (the picker square and hue slider)', () => {
+    for (const hex of [
+      '#000000',
+      '#ffffff',
+      '#4f7a3a',
+      '#c8472a',
+      '#7fb0d8',
+      '#808080',
+      '#123456',
+      '#ff00ff',
+    ]) {
+      const rgb = hexToRgb255(hex)!;
+      expect(rgb255ToHex(hsvToRgb255(rgb255ToHsv(rgb)))).toBe(hex);
+    }
+    expect(hsvToRgb255({ h: 0, s: 100, v: 100 })).toEqual([255, 0, 0]);
+    expect(hsvToRgb255({ h: 120, s: 0, v: 50 })).toEqual([128, 128, 128]);
+  });
+
+  it('keeps the hue for greys and the saturation for black, so the picker does not jump', () => {
+    const prev = { h: 210, s: 60, v: 40 };
+    expect(rgb255ToHsv([128, 128, 128], prev)).toMatchObject({ h: 210, s: 0 });
+    expect(rgb255ToHsv([0, 0, 0], prev)).toEqual({ h: 210, s: 60, v: 0 });
+    expect(rgb255ToHsv([255, 0, 0], prev).h).toBe(0);
   });
 });
 
@@ -50,6 +71,39 @@ describe('colour names', () => {
     expect(uniqueName('Leaf green', ['Bark brown'])).toBe('Leaf green');
     expect(uniqueName('Leaf green', ['leaf green'])).toBe('Leaf green 2');
     expect(uniqueName('Leaf green', ['Leaf green', 'Leaf green 2'])).toBe('Leaf green 3');
+  });
+});
+
+describe('+ (a new thread)', () => {
+  const card = (i: number, strands = 2) => ({
+    id: `t${i}`,
+    name: flossCard[i]!.name,
+    color: rgb255ToHsl(hexToRgb255(flossCard[i]!.hex)!),
+    material: 'floss' as const,
+    strands,
+  });
+
+  it('takes the first floss colour no thread has, named after it', () => {
+    const t = nextThread([card(0), card(2)], null);
+    expect(t.name).toBe(flossCard[1]!.name);
+    expect(rgb255ToHex(hslToRgb255(t.color))).toBe(flossCard[1]!.hex);
+    expect(t.id).not.toBe('t0');
+  });
+
+  it('copies the material and strands of the thread on the needle', () => {
+    const like = { ...card(0, 5), material: 'silk' as const };
+    expect(nextThread([like], like)).toMatchObject({ material: 'silk', strands: 5 });
+    expect(nextThread([], null)).toMatchObject({
+      material: 'floss',
+      strands: threadMaterials.floss.defaultStrands,
+    });
+  });
+
+  it('with every card colour taken, reuses one under a new name', () => {
+    const all = flossCard.map((_, i) => card(i));
+    const t = nextThread(all, null);
+    expect(all.map((x) => x.name)).not.toContain(t.name);
+    expect(t.name).toMatch(/ 2$/);
   });
 });
 

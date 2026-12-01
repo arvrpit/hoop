@@ -22,10 +22,11 @@ Hover a stitch tool to see a cross-section of what it does. The chevrons on the 
 click sends the needle down into the fabric, and **out** when it brings it up toward you.
 Threads sit in the **bottom toolbar** (up to 10 per piece). Three fit; past that the extra ones tuck into a stack
 with a "+n" count, and hovering it lifts a tray above the toolbar with all of them. Click one or press 1–9 to put it on
-the needle (a thread with an unfinished line carries on from its last hole), **+** adds one, and **⋯** (or right-click)
-edits, renames or removes it. The picker works in RGB, with
-a colour card of floss colours, darker/lighter shades, material and strands, and a live preview drawn with the real
-thread shader. Option/Alt+click, or press and hold, on a stitch to pick up its thread.
+the needle (a thread with an unfinished line carries on from its last hole); click the one on the needle to edit it.
+**+** adds a thread in the next floss colour straight away, and **⋯** (or right-click) edits, renames or removes one.
+The editor has one Figma-style colour picker (a saturation/brightness square and a hue slider, with hex and RGB to
+type or copy), material, strands and a live preview drawn with the real thread shader. There is no Save or Cancel:
+changes show as you make them and are kept when it closes, as one undo step. Option/Alt+click, or press and hold, on a stitch to pick up its thread.
 The camera never moves on its own: zoom with `+` / `−`, the zoom control (bottom right), pinch or the wheel, and press
 **Fit** (Shift+1) to see the whole hoop. Esc switches to the View tool. On macOS a two-finger swipe pans and pinch
 zooms; on Windows the wheel zooms and Space + drag pans. **← Product** goes back and shows your stitches on the product.

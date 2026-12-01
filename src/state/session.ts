@@ -244,6 +244,7 @@ class Session {
 
   /** Show the stitches in these threads for now (live preview while editing), or null to restore. */
   previewThreads(threads: Thread[] | null): void {
+    useSession.setState({ threads: threads ?? [...this.engine.piece.threads] }); // the toolbar skeins too
     this.emit({ kind: 'previewThreads', threads });
   }
 
