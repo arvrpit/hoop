@@ -15,7 +15,8 @@ _Written 2026-11-24. Paste or attach this file in a new chat to carry on. Projec
 - **Game:** `state/game.ts` (`startPattern`, `leavePattern`, `finishPiece`, finished-piece window mode/position in localStorage), `session.undoTo(seq)`, `ui/game/` (`Gallery`, `GameHud` with the feedback card and verdict, `ReferenceWindow`, `game.css`, `pieces.ts`). Start screen is `'gallery'` (`?products=1` for the old product flow; m4/product/onboarding e2e use it). The dev coach panel is gone (`window.__hoop.coach()` remains).
 - **Finished pictures** `public/patterns/<id>.jpg`: `PATTERN_SHOTS=1 npx playwright test e2e/game.spec.ts -g pictures`. Re-run after changing a pattern.
 - **Checks:** 107 unit (rewritten `tests/coach.test.ts`), 23 e2e (rewritten `e2e/game.spec.ts`), screenshots `review/game/1-gallery … 7-verdict`.
-- **Not done:** saved progress and the 3D zip reward (G4); review page not republished.
+- **Review page v14** (the game) published after a strict-CSP test. `scripts/review-page.mjs` now writes a complete HTML document (the new publishing tool wants one); publish `index.html`, the new `assets/*.js` and `patterns/*.jpg` with `publish_files`, removing the old asset paths. The look panel is hidden on the game screens (it covered the finished-piece window).
+- **Not done:** saved progress and the 3D zip reward (G4).
 
 ## Earlier (2026-12-05): learning game G1 built and checked (branch `game-g1`)
 

@@ -45,6 +45,10 @@ declare global {
 
 export default function DevTools({ hideUi }: { hideUi: boolean }) {
   const hidePanel = useHoop((s) => s.hidePanel);
+  // The game's own panels sit where the look panel would; it is for tuning the look, not for playing.
+  const inGame = useHoop((s) => s.source === 'pattern' || s.source === 'perfect');
+  const onGallery = useApp((s) => s.screen === 'gallery');
+  const game = inGame || onGallery;
   useEffect(() => {
     window.__hoopProduct = productRuntime;
     window.__hoopFlow = flow;
@@ -96,7 +100,7 @@ export default function DevTools({ hideUi }: { hideUi: boolean }) {
   }, []);
   return (
     <>
-      <DevPanel hidden={hideUi || hidePanel} />
+      <DevPanel hidden={hideUi || hidePanel || game} />
       {!hideUi && <FpsMeter />}
     </>
   );
