@@ -47,9 +47,12 @@ URL shortcuts: `?hoop=1` (open straight into the hoop view), `?demo=1&hoop=1` (t
 
 ## Learning game (in progress)
 
-Hoop is becoming a game that teaches which stitch to use where. The core (patterns, their perfect stitching, and the coach)
-can be tried in dev: `?hoop=1&pattern=leaf` (or `lavender`, `strawberry`), plus `&perfect=1` for the perfect stitching.
-A panel at the top right shows progress, milestones, scores, the verdict and the coach's nudges as you stitch.
+Hoop is now a game that teaches which stitch to use where. It opens on a gallery of pieces; pick one, read its steps,
+and copy it on the hoop with its thread kit. A panel beside the hoop shows your progress and the current step's Accuracy,
+Technique and Neatness out of 10; **Get feedback** explains every lost point, and **Undo to last mistake** appears when a
+score is low. The finished piece sits in a window you can dock, float, expand or minimise. **Finish** gives the verdict.
+Dev shortcuts: `?hoop=1&pattern=leaf` (or `lavender`, `strawberry`), `&perfect=1` for the perfect stitching, and
+`?products=1` for the earlier product flow.
 
 ## Tuning
 

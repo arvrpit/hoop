@@ -4,6 +4,7 @@ import { products } from '../model/products';
 import { useApp } from '../state/app';
 import { useDesign } from '../state/design';
 import { backToProduct, finishAndSave } from '../state/flow';
+import { leavePattern } from '../state/game';
 import { useSession } from '../state/session';
 import { askConfirm } from '../state/ui';
 import { useHoop } from '../state/store';
@@ -14,10 +15,11 @@ export function StitchChrome() {
   const visible = useDesign((s) => s.visible);
   const opacity = useDesign((s) => s.opacity);
   const hasDesign = useDesign((s) => s.strokes.length > 0 || s.image !== null);
+  const game = useHoop((s) => s.source === 'pattern' || s.source === 'perfect');
   return (
     <div className="hoop-chrome">
-      <button className="back" onClick={() => void backToProduct()}>
-        <span aria-hidden>←</span> {products[product].label}
+      <button className="back" onClick={() => void (game ? leavePattern() : backToProduct())}>
+        <span aria-hidden>←</span> {game ? 'Pieces' : products[product].label}
       </button>
       {hasDesign && (
         <div className="guide">

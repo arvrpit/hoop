@@ -1,6 +1,6 @@
-// The learning game's core (G1): the starter patterns, their perfect stitching, and the coach.
+// The learning game's core: the starter patterns, their perfect stitching, and the coach's points.
 import { describe, expect, it } from 'vitest';
-import { evaluate } from '../src/model/coach';
+import { evaluate, type Report } from '../src/model/coach';
 import { dist, polygonArea, type Pattern } from '../src/model/pattern';
 import { patterns } from '../src/model/patterns';
 import { buildPerfectPiece, patternPiece, perfectClicks } from '../src/model/perfect';
@@ -13,7 +13,7 @@ const withRegion = (p: Pattern, id: string, patch: Record<string, unknown>): Pat
   ...p,
   regions: p.regions.map((r) => (r.id === id ? { ...r, ...patch } : r)),
 });
-/** Add stitching to a piece with the real engine. */
+/** Add stitching to a piece with the real engine, as a player would. */
 function stitch(piece: Piece, threadId: string, type: StitchType, clicks: Vec2[]): Piece {
   const e = new StitchEngine(piece);
   e.pickThread(threadId);
@@ -22,15 +22,29 @@ function stitch(piece: Piece, threadId: string, type: StitchType, clicks: Vec2[]
   e.tieOff();
   return structuredClone(e.piece) as Piece;
 }
-const codes = (r: ReturnType<typeof evaluate>, regionId: string | null) =>
-  r.issues.filter((i) => i.regionId === regionId).map((i) => i.code);
+const step = (r: Report, id: string) => r.steps.find((s) => s.id === id)!;
+const texts = (r: Report, id: string, metric: string) =>
+  step(r, id)
+    .lines.filter((l) => l.metric === metric)
+    .map((l) => l.text);
+const lavenderStem = patterns.lavender!.regions.find((r) => r.id === 'stem')!;
+/** x of the lavender stem at height y (its points are evenly spaced in y). */
+const stemX = (y: number) => {
+  const pts = lavenderStem.points;
+  const i = Math.max(
+    1,
+    pts.findIndex((q) => q.y >= y),
+  );
+  const a = pts[i - 1]!;
+  const b = pts[i]!;
+  return a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y);
+};
 
 describe('starter patterns', () => {
   it.each(all.map((p) => [p.id, p] as const))('%s is well formed', (_, p) => {
     const ids = p.regions.map((r) => r.id);
     expect(new Set(ids).size).toBe(ids.length);
-    // Every region is in exactly one milestone.
-    expect(p.milestones.flatMap((m) => m.regionIds).sort()).toEqual([...ids].sort());
+    expect(p.milestones.flatMap((m) => m.regionIds).sort()).toEqual([...ids].sort()); // each part in one step
     for (const r of p.regions) {
       expect(p.threads.map((t) => t.id)).toContain(r.threadId);
       for (const q of r.points) expect(Math.hypot(q.x, q.y)).toBeLessThan(p.hoopDiameterMm / 2 - 4);
@@ -46,132 +60,165 @@ describe('starter patterns', () => {
           expect(dist(pts[i]!, pts[i + 1]!)).toBeLessThanOrEqual(coach.satinMaxMm);
       }
   });
+
+  it('outlines the strawberry before filling it, and does the leaf vein and stem together', () => {
+    expect(patterns.strawberry!.milestones.map((m) => m.id)).toEqual(['m-outline', 'm-berry', 'm-top']);
+    expect(patterns.leaf!.milestones.map((m) => m.regionIds)).toEqual([['outline'], ['vein', 'stem']]);
+  });
 });
 
 describe('the coach', () => {
-  it.each(all.map((p) => [p.id, p] as const))(
-    'scores the perfect %s as an amazing job, with nothing to nudge',
-    (_, p) => {
-      const r = evaluate(p, buildPerfectPiece(p));
-      expect(r.issues).toEqual([]);
-      expect(r.progress).toBeGreaterThan(0.99);
-      expect(r.milestones.every((m) => m.done)).toBe(true);
-      expect(r.perfectTechnique).toBe(true);
-      expect(r.score).toBeGreaterThan(0.95);
-      expect(r.verdict).toBe('Amazing job');
-      expect(r.strayMm).toBe(0);
-    },
-  );
+  it.each(all.map((p) => [p.id, p] as const))('gives the perfect %s full marks, all of it good', (_, p) => {
+    const r = evaluate(p, buildPerfectPiece(p));
+    for (const s of r.steps) {
+      expect(s).toMatchObject({ accuracy: 10, technique: 10, neatness: 10, done: true, scored: true });
+      expect(s.lines.filter((l) => !l.good || l.points !== 0)).toEqual([]);
+    }
+    expect(r.mistakes).toEqual([]);
+    expect(r.total).toBeGreaterThan(29.9);
+    expect(r).toMatchObject({ verdict: 'Amazing job', perfectTechnique: true });
+  });
 
-  it('starts at nothing done', () => {
+  it('starts at nothing', () => {
     const r = evaluate(patterns.leaf!, patternPiece(patterns.leaf!));
     expect(r).toMatchObject({
       progress: 0,
-      score: 0,
+      total: 0,
       verdict: 'Lots left to learn',
       perfectTechnique: false,
     });
-    expect(r.regions.every((rr) => rr.used === null && rr.technique === null)).toBe(true);
+    expect(
+      r.steps.every((s) => s.stitches === 0 && !s.scored && s.accuracy === 0 && s.lines.length === 0),
+    ).toBe(true);
   });
 
-  it('counts a milestone done only when its regions are', () => {
-    const p = patterns.leaf!;
-    const piece = buildPerfectPiece({ ...p, milestones: p.milestones.slice(0, 1) }); // outline only
-    const r = evaluate(p, piece);
-    expect(r.milestones.map((m) => m.done)).toEqual([true, false, false]);
-    expect(r.progress).toBeGreaterThan(0.5);
-    expect(r.progress).toBeLessThan(0.9);
+  it('shows a step’s scores only after its first five stitches', () => {
+    const p = patterns.lavender!;
+    const ys = [-40, -37.6, -35.2, -32.8, -30.4, -28];
+    const at = (n: number) => ys.slice(0, n).map((y) => ({ x: stemX(y), y }));
+    expect(step(evaluate(p, stitch(patternPiece(p), 't-green', 'back', at(5))), 'm-stem')).toMatchObject({
+      stitches: 4,
+      scored: false,
+    });
+    expect(step(evaluate(p, stitch(patternPiece(p), 't-green', 'back', at(6))), 'm-stem')).toMatchObject({
+      stitches: 5,
+      scored: true,
+      accuracy: 10,
+    });
   });
 
-  it('nudges a running-stitch outline toward back stitch, but still counts it as stitched', () => {
-    const p = patterns.leaf!;
-    const r = evaluate(p, buildPerfectPiece(withRegion(p, 'outline', { best: 'running' })));
-    const outline = r.regions.find((rr) => rr.id === 'outline')!;
-    expect(outline.used).toBe('running');
-    expect(outline.technique).toBe(coach.techniqueWrong);
-    expect(outline.coverage).toBeGreaterThan(0.95); // dashed, but the shape is there
-    expect(outline.issues[0]).toMatchObject({ code: 'wrong-stitch' });
-    expect(outline.issues[0]!.message).toMatch(/back stitch/);
-    expect(r.perfectTechnique).toBe(false);
+  it('scores placement as in-place stitches out of all, to the nearest point', () => {
+    const p = patterns.lavender!;
+    const y = (i: number) => -40 + 2.4 * i;
+    const on = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: stemX(y(i)), y: y(i) }));
+    const off = [7, 8, 9, 10, 11].map((i) => ({ x: stemX(y(i)) + 1.2, y: y(i) })); // 1.2 mm beside the line
+    const r = evaluate(p, stitch(patternPiece(p), 't-green', 'back', [...on, ...off]));
+    const s = step(r, 'm-stem');
+    expect(s.stitches).toBe(11); // 6 on the line, 5 beside it
+    expect(s.accuracy).toBe(5); // 6 / 11 = 5.45 → 5
+    expect(texts(r, 'm-stem', 'accuracy')).toEqual([
+      '5 of 11 stitches are off the guide, most on the stem (−5).',
+    ]);
+    expect(r.mistakes.filter((m) => m.codes.includes('off-guide'))).toHaveLength(5);
   });
 
-  it('is gentler with a stitch that is fine there (back stitch on the vein)', () => {
-    const p = patterns.leaf!;
-    const r = evaluate(p, buildPerfectPiece(withRegion(p, 'vein', { best: 'back' })));
-    const vein = r.regions.find((rr) => rr.id === 'vein')!;
-    expect(vein.technique).toBe(coach.techniqueOk);
-    expect(vein.issues[0]!.message).toMatch(/heavy, solid vein/); // the pattern's own note
-  });
-
-  it("says when a part is stitched in another colour, and doesn't count it as covered", () => {
+  it('takes one point for a part in the wrong colour, and says which colours', () => {
     const p = patterns.leaf!;
     const r = evaluate(p, buildPerfectPiece(withRegion(p, 'vein', { threadId: 't-dark' })));
-    const vein = r.regions.find((rr) => rr.id === 'vein')!;
-    expect(codes(r, 'vein')).toContain('wrong-colour');
-    expect(vein.issues.find((i) => i.code === 'wrong-colour')!.message).toMatch(/Spring green/);
-    expect(vein.coverage).toBeLessThan(0.2);
+    expect(step(r, 'm-details').accuracy).toBe(9);
+    expect(step(r, 'm-details').lines).toContainEqual({
+      metric: 'accuracy',
+      good: false,
+      points: -1,
+      text: 'Vein is stitched in Forest green; the pattern uses Spring green (−1).',
+    });
   });
 
-  it('warns about satin stretched across the whole berry', () => {
-    const p = patterns.strawberry!;
-    const rows = Array.from({ length: 10 }, (_, i) => -4 + i * 0.9).flatMap((y) => [
-      { x: -11, y },
-      { x: 11, y },
-    ]);
-    const r = evaluate(p, stitch(patternPiece(p), 't-red', 'satin', rows));
-    expect(r.issues.map((i) => i.code)).toContain('long-satin');
-    expect(r.issues.find((i) => i.code === 'long-satin')!.message).toMatch(/split the shape/);
-  });
-
-  it('notices crooked satin and satin spilling past the edge', () => {
-    const p = patterns.strawberry!;
-    // Stitches across the middle-left section at mixed angles; the last one runs 2 mm past its edge.
-    const clicks = [0, 3, -3, 2, -2].flatMap((dy, i) => [
-      { x: -7.5, y: i },
-      { x: -0.5, y: i + dy },
-    ]);
-    clicks.push({ x: -7.5, y: 5 }, { x: 2, y: 5 });
-    const r = evaluate(p, stitch(patternPiece(p), 't-red', 'satin', clicks));
-    expect(codes(r, 'berry-2')).toEqual(expect.arrayContaining(['crooked-satin', 'spill']));
-  });
-
-  it('notices long, uneven back stitches on a line', () => {
+  it('takes half a point when satin runs the wrong way across its shape', () => {
     const p = patterns.lavender!;
-    const stem = p.regions.find((r) => r.id === 'stem')!.points;
-    const clicks = [0, 1, 4, 5, 8, 9].map((i) => stem[i]!); // about 4.7, 14, 4.7, 14, 4.7 mm
-    const r = evaluate(p, stitch(patternPiece(p), 't-green', 'back', clicks));
-    expect(codes(r, 'stem')).toEqual(expect.arrayContaining(['long-stitch', 'uneven']));
+    const leaf = p.regions.find((r) => r.id === 'leaf-l')!;
+    const r = evaluate(
+      p,
+      buildPerfectPiece(withRegion(p, 'leaf-l', { satinAngleDeg: leaf.satinAngleDeg! + 40 })),
+    );
+    const line = step(r, 'm-leaves').lines.find((l) => l.text.startsWith('Left leaf: the satin runs'))!;
+    expect(line).toMatchObject({ metric: 'accuracy', points: -0.5 });
+    expect(line.text).toMatch(
+      /^Left leaf: the satin runs about \d+° off the pattern's direction \(−0\.5\)\.$/,
+    );
   });
 
-  it('notices knots crowding each other', () => {
+  it('scores technique as right stitches out of all, and explains the wrong one', () => {
+    const p = patterns.leaf!;
+    const r = evaluate(p, buildPerfectPiece(withRegion(p, 'outline', { best: 'running' })));
+    const s = step(r, 'm-outline');
+    expect(s.technique).toBe(0); // never below zero
+    expect(texts(r, 'm-outline', 'technique')).toEqual([
+      `${s.stitches} of ${s.stitches} stitches use a stitch that doesn't suit their part (−10).`,
+      'Leaf outline: running stitch. Running stitch leaves gaps, so the line looks dashed. Back stitch makes it solid.',
+    ]);
+    expect(s.accuracy).toBe(10); // the stitches are still on the guide
+    expect(r.perfectTechnique).toBe(false);
+    expect(r.mistakes.every((m) => m.codes.join() === 'wrong-stitch')).toBe(true);
+  });
+
+  it('takes half a point for a stitch that is fine but not the best', () => {
+    const p = patterns.leaf!;
+    const r = evaluate(p, buildPerfectPiece(withRegion(p, 'vein', { best: 'back' })));
+    expect(step(r, 'm-details').technique).toBe(9.5);
+    expect(texts(r, 'm-details', 'technique')).toContain(
+      'Vein: back stitch works here, but running stitch is better (−0.5). Back stitch works, but it makes a heavy, solid vein. Running stitch gives the light, dashed look this one has.',
+    );
+    expect(r.mistakes).toEqual([]); // fine is not a mistake
+  });
+
+  it('takes a point per neatness problem: uneven and too-long line stitches', () => {
+    const p = patterns.lavender!;
+    const clicks = [0, 1, 4, 5, 8, 9].map((i) => lavenderStem.points[i]!); // about 4.7, 14, 4.7, 14, 4.7 mm
+    const r = evaluate(p, stitch(patternPiece(p), 't-green', 'back', clicks));
+    expect(step(r, 'm-stem').neatness).toBe(8);
+    expect(texts(r, 'm-stem', 'neatness')).toEqual([
+      'Stem: stitch lengths vary a lot. Aim for even stitches, about 2–3 mm (−1).',
+      'Stem: some stitches are over 4.5 mm. Shorter stitches (2–3 mm) follow the line, especially round curves (−1).',
+    ]);
+    expect(r.mistakes.filter((m) => m.codes.includes('long-stitch'))).toHaveLength(5);
+  });
+
+  it('tags a crowding knot as the latest mistake (where undo goes back to)', () => {
     const p = patterns.lavender!;
     const bud = p.regions.find((r) => r.id === 'buds')!.points[3]!;
     const piece = stitch(buildPerfectPiece(p), 't-purple', 'knot', [{ x: bud.x + 0.6, y: bud.y }]);
-    expect(codes(evaluate(p, piece), 'buds')).toContain('crowded-knots');
+    const r = evaluate(p, piece);
+    expect(step(r, 'm-flowers').neatness).toBe(9);
+    const last = r.mistakes[r.mistakes.length - 1]!;
+    expect(last.codes).toContain('crowded-knot');
+    expect(last.seq).toBe(Math.max(...piece.runs.flatMap((run) => run.punctures.map((q) => q.seq))));
   });
 
-  it('counts stitching outside the design as stray, and it lowers accuracy', () => {
+  it('counts a stitch far from the design as off the guide on the nearest part', () => {
     const p = patterns.leaf!;
-    const perfect = evaluate(p, buildPerfectPiece(p));
     const r = evaluate(
       p,
       stitch(buildPerfectPiece(p), 't-dark', 'back', [
         { x: 28, y: -30 },
         { x: 31, y: -30 },
-        { x: 34, y: -30 },
       ]),
     );
-    expect(r.strayMm).toBeGreaterThan(5);
-    expect(codes(r, null)).toEqual(['stray']);
-    expect(r.accuracy).toBeLessThan(perfect.accuracy);
+    const m = r.mistakes[r.mistakes.length - 1]!;
+    expect(m.codes).toContain('off-guide');
+    // One stray stitch among dozens rounds to no lost point, and the feedback says so.
+    expect(step(r, m.stepId).accuracy).toBe(10);
+    expect(texts(r, m.stepId, 'accuracy')[0]).toMatch(
+      /^1 of \d+ stitches is off the guide, on the .+ \(too few to lose a point\)\.$/,
+    );
   });
 
-  it('takes a French knot on a bud as the right stitch, with nothing to say', () => {
-    const p = patterns.lavender!;
-    const bud = p.regions.find((r) => r.id === 'buds')!.points[0]!;
-    const r = evaluate(p, stitch(patternPiece(p), 't-purple', 'knot', [bud]));
-    const buds = r.regions.find((rr) => rr.id === 'buds')!;
-    expect(buds).toMatchObject({ used: 'knot', technique: 1, issues: [] });
-    expect(buds.coverage).toBeCloseTo(1 / p.regions.find((x) => x.id === 'buds')!.points.length);
+  it('scales an unfinished step’s points by how much of it is stitched', () => {
+    const p = patterns.leaf!;
+    const r = evaluate(p, buildPerfectPiece({ ...p, milestones: p.milestones.slice(0, 1) })); // outline only
+    expect(step(r, 'm-outline')).toMatchObject({ accuracy: 10, technique: 10, neatness: 10, done: true });
+    expect(step(r, 'm-details').stitches).toBe(0);
+    expect(r.total).toBeGreaterThan(15);
+    expect(r.total).toBeLessThan(28);
   });
 });

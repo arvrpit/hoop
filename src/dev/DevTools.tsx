@@ -10,7 +10,6 @@ import { camera } from '../state/camera';
 import { render } from '../state/render';
 import { session, useSession } from '../state/session';
 import { useHoop, type HoopState } from '../state/store';
-import { CoachPanel } from './CoachPanel';
 import { coachReport } from './coachReport';
 import { DevPanel } from './DevPanel';
 import { FpsMeter } from './FpsMeter';
@@ -99,7 +98,6 @@ export default function DevTools({ hideUi }: { hideUi: boolean }) {
     <>
       <DevPanel hidden={hideUi || hidePanel} />
       {!hideUi && <FpsMeter />}
-      {!hideUi && <CoachPanel />}
     </>
   );
 }

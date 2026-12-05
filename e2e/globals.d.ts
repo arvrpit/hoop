@@ -9,16 +9,18 @@ declare global {
       design: (patch?: Record<string, unknown>) => unknown;
       coach: () => {
         progress: number;
-        accuracy: number;
-        technique: number;
-        neatness: number;
-        score: number;
+        total: number;
         verdict: string;
         perfectTechnique: boolean;
-        milestones: { id: string; progress: number; done: boolean }[];
-        regions: { id: string; coverage: number; used: string | null; done: boolean }[];
-        issues: { regionId: string | null; code: string; message: string }[];
-        strayMm: number;
+        mistakes: { seq: number; stepId: string; regionId: string; codes: string[] }[];
+        steps: {
+          id: string;
+          accuracy: number;
+          technique: number;
+          neatness: number;
+          scored: boolean;
+          done: boolean;
+        }[];
       } | null;
       flush: (frames?: number) => Promise<void>;
       state: () => {

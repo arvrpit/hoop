@@ -18,7 +18,11 @@ import { Toolbar } from '../ui/Toolbar';
 import { ThreadPicker } from '../ui/ThreadPicker';
 import { Toast } from '../ui/Toast';
 import { Onboarding } from '../ui/Onboarding';
+import { Gallery } from '../ui/game/Gallery';
+import { GameHud } from '../ui/game/GameHud';
+import { ReferenceWindow } from '../ui/game/ReferenceWindow';
 import '../ui/ui.css';
+import '../ui/game/game.css';
 
 const lookPanel = import.meta.env.DEV || import.meta.env.VITE_LOOK_PANEL === '1';
 const DevTools = lookPanel ? lazy(() => import('../dev/DevTools')) : null;
@@ -32,6 +36,7 @@ export function AppScreen() {
   const hideUi = useHoop((s) => s.hideUi);
   const alwaysRender = useHoop((s) => s.alwaysRender);
   const source = useHoop((s) => s.source);
+  const game = source === 'pattern' || source === 'perfect';
 
   useEffect(() => {
     fader.fade = (out) =>
@@ -73,7 +78,7 @@ export function AppScreen() {
         }
       >
         <SwatchBridge />
-        {screen === 'stitch' ? <HoopScene /> : <ProductScene />}
+        {screen === 'stitch' ? <HoopScene /> : screen === 'gallery' ? null : <ProductScene />}
         {DevBench && (
           <Suspense fallback={null}>
             <DevBench />
@@ -87,7 +92,14 @@ export function AppScreen() {
           <ThreadPicker />
           <Toast />
           <StitchChrome />
-          <SaveButton />
+          {game ? (
+            <>
+              <GameHud />
+              <ReferenceWindow />
+            </>
+          ) : (
+            <SaveButton />
+          )}
           <ZoomControl />
         </>
       )}
@@ -105,7 +117,8 @@ export function AppScreen() {
         </>
       )}
       <ConfirmDialog />
-      {!hideUi && source === 'product' && <Onboarding />}
+      {screen === 'gallery' && <Gallery />}
+      {!hideUi && source === 'product' && screen !== 'gallery' && <Onboarding />}
       <div
         ref={fade}
         aria-hidden

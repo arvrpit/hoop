@@ -115,7 +115,7 @@ test('product-first flow: set up, design, stitch, see it on the product', async 
   await page.addInitScript(() => {
     window.__hoopPlatform = 'mac';
   });
-  await page.goto('/?panel=0');
+  await page.goto('/?panel=0&products=1');
   await page.waitForFunction(() => !!window.__hoop);
   await waitModel(page, 0);
 

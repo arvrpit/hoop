@@ -62,3 +62,26 @@ export const CheckIcon = () => (
     <path d="M5 12.5l4.5 4.5L19 7.5" />
   </svg>
 );
+// The finished-piece window's header: dock to the side, float, expand, tuck away.
+export const DockIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden {...s}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M14.5 4v16" />
+  </svg>
+);
+export const FloatIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden {...s}>
+    <rect x="3" y="9" width="12" height="11" rx="2" />
+    <path d="M9 9V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-4" />
+  </svg>
+);
+export const ExpandIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden {...s}>
+    <path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5" />
+  </svg>
+);
+export const MinimiseIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden {...s}>
+    <path d="M6 17h12" />
+  </svg>
+);
