@@ -7,7 +7,13 @@ import { patterns } from '../model/patterns';
 import { buildPerfectPiece, patternPiece } from '../model/perfect';
 import { holeKeyOf, holeSpacing } from '../model/holes';
 import { createPiece } from '../model/piece';
-import { StitchEngine, type ChangeSet, type ClickResult, type Preview } from '../model/stitchEngine';
+import {
+  StitchEngine,
+  type ChangeSet,
+  type ClickResult,
+  type EngineHistory,
+  type Preview,
+} from '../model/stitchEngine';
 import { cloneData } from '../model/savedPiece';
 import type { FabricId, Knot, Piece, Stitch, StitchType, Thread, Vec2 } from '../model/types';
 import { tuning } from '../tuning';
@@ -278,6 +284,15 @@ class Session {
     const change = this.engine.undo();
     this.syncUi();
     if (change) this.emit({ kind: change.rebuild ? 'rebuild' : 'undo', change });
+  }
+
+  /** Carry on with a saved piece, with its undo log if it still fits (learning game: Continue). */
+  resume(piece: Piece, history: EngineHistory | null): void {
+    this.engine = new StitchEngine(piece, { stitchType: useSession.getState().stitchType });
+    if (history) this.engine.importHistory(history);
+    this.stress = null;
+    this.syncUi();
+    this.emit({ kind: 'rebuild' });
   }
 
   /** Undo until the stitch made at puncture `seq`, and everything after it, is gone ("undo to last mistake"). */

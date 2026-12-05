@@ -8,14 +8,22 @@ _Written 2026-11-24. Paste or attach this file in a new chat to carry on. Projec
 
 ---
 
-## Latest (2026-12-05, later): coach points + G2 game screens, built and checked (branch `game-g1`, not committed)
+## Latest (2026-12-05, G4): saved progress and the 3D download, built and checked (branch `game-g1`, not committed)
+
+- **Saved progress** (SPEC §14 "G4 saved progress"): `state/idb.ts` (shared IndexedDB, version 2, creates missing stores; the shelf uses it too), `state/progress.ts` (`useProgress`: one record per pattern with the piece, its undo log, progress and best). `StitchEngine.exportHistory()` / `importHistory()` (refuses a log that doesn't match the piece) and `session.resume(piece, history)`. `state/game.ts`: autosave on session events (`tuning.autosaveMs`), on leave and on pagehide; `startPattern(id, { resume })`, `startOver(id)`, and finishing saves the best and clears the piece. Gallery cards and intro show Continue / Start over / Best. The confirm dialog now renders after the gallery so it sits above the intro.
+- **3D download** (SPEC §14 "G4 3D download"): `render/export/pieceZip.ts` (`buildPieceZip`, `downloadBytes`); `ExportBridge` in `screens/AppScreen.tsx` lends the canvas; the verdict's `Download` button. `build:review` sets `VITE_REVIEW=1`, which turns the button into a note.
+- **Checks:** 110 unit (new `tests/progress.test.ts`), 25 e2e (two new tests in `e2e/game.spec.ts`: leave/continue/reload with undo and redo, Start over; finish → best on the card, and the zip unpacked and checked). Screenshots `review/game/8-gallery-continue.png`, `9-verdict-download.png`, `zip-*.png`.
+- **Not done:** review page not republished for G4; committed nothing.
+
+## Earlier (2026-12-05, later): coach points + G2 game screens (branch `game-g1`)
 
 - **Owner decisions** (SPEC §14, the 2026-12-05 entries "feedback only when asked", "points", "undo to last mistake", "G2 game screens"): no live nudges; scores out of 10 per step; feedback on request, line by line with point costs; undo to last mistake.
 - **Coach** (`model/coach.ts`, rewritten): per-stitch matching and mistake tags (`Report.mistakes`, each with the puncture `seq`), per-step scores and fixed-template `lines` (metric, good, text, points), `total` out of 30, verdicts in `tuning.coach.verdicts`. Edge-hugging stitches go to the outline (`fillEdgeMm`).
 - **Game:** `state/game.ts` (`startPattern`, `leavePattern`, `finishPiece`, finished-piece window mode/position in localStorage), `session.undoTo(seq)`, `ui/game/` (`Gallery`, `GameHud` with the feedback card and verdict, `ReferenceWindow`, `game.css`, `pieces.ts`). Start screen is `'gallery'` (`?products=1` for the old product flow; m4/product/onboarding e2e use it). The dev coach panel is gone (`window.__hoop.coach()` remains).
 - **Finished pictures** `public/patterns/<id>.jpg`: `PATTERN_SHOTS=1 npx playwright test e2e/game.spec.ts -g pictures`. Re-run after changing a pattern.
 - **Checks:** 107 unit (rewritten `tests/coach.test.ts`), 23 e2e (rewritten `e2e/game.spec.ts`), screenshots `review/game/1-gallery … 7-verdict`.
-- **Not done:** saved progress and the 3D zip reward (G4); review page not republished.
+- **Review page v14** (the game) published after a strict-CSP test. `scripts/review-page.mjs` now writes a complete HTML document (the new publishing tool wants one); publish `index.html`, the new `assets/*.js` and `patterns/*.jpg` with `publish_files`, removing the old asset paths. The look panel is hidden on the game screens (it covered the finished-piece window).
+- **Not done:** saved progress and the 3D zip reward (G4).
 
 ## Earlier (2026-12-05): learning game G1 built and checked (branch `game-g1`)
 

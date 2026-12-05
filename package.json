@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:review": "tsc -b && VITE_LOOK_PANEL=1 VITE_MODEL_EXT=.gltf.json vite build --base ./ --outDir dist-review && node scripts/glb-to-gltf.mjs dist-review/models/tshirt.glb dist-review/models/tote.glb dist-review/models/notebook.glb",
+    "build:review": "tsc -b && VITE_LOOK_PANEL=1 VITE_REVIEW=1 VITE_MODEL_EXT=.gltf.json vite build --base ./ --outDir dist-review && node scripts/glb-to-gltf.mjs dist-review/models/tshirt.glb dist-review/models/tote.glb dist-review/models/notebook.glb",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

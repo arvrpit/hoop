@@ -83,6 +83,25 @@
 .hoop-gallery .card .level span {
   color: rgba(42, 35, 31, 0.25);
 }
+.hoop-gallery .card .saved {
+  display: grid;
+  gap: 2px;
+  margin: 8px 16px 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--ui-line);
+  font-size: 12.5px;
+}
+.hoop-gallery .card .continue {
+  font-weight: 650;
+}
+.hoop-gallery .card .best {
+  color: var(--ui-muted);
+}
+.hoop-gallery > header .note {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #f3d9a8;
+}
 
 /* Shared buttons */
 .hoop-intro button,
@@ -541,6 +560,24 @@
 }
 
 /* Verdict */
+.hoop-verdict .download {
+  margin-top: 16px;
+}
+.hoop-verdict .download button {
+  width: 100%;
+  text-align: left;
+}
+.hoop-verdict .download button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.hoop-verdict .download small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ui-muted);
+  font-weight: 400;
+  font-size: 12px;
+}
 .hoop-verdict {
   display: grid;
   grid-template-columns: 300px 1fr;

@@ -33,6 +33,16 @@ export class History<Op> {
     return this.done.length;
   }
 
+  /** Both stacks as plain data (saved with an unfinished piece). */
+  data(): { done: Op[]; undone: Op[] } {
+    return { done: [...this.done], undone: [...this.undone] };
+  }
+
+  load(d: { done: Op[]; undone: Op[] }): void {
+    this.done = [...d.done];
+    this.undone = [...d.undone];
+  }
+
   clear(): void {
     this.done.length = 0;
     this.undone.length = 0;
