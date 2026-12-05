@@ -7,6 +7,19 @@ declare global {
       get: () => unknown;
       app: (patch?: Record<string, unknown>) => unknown;
       design: (patch?: Record<string, unknown>) => unknown;
+      coach: () => {
+        progress: number;
+        accuracy: number;
+        technique: number;
+        neatness: number;
+        score: number;
+        verdict: string;
+        perfectTechnique: boolean;
+        milestones: { id: string; progress: number; done: boolean }[];
+        regions: { id: string; coverage: number; used: string | null; done: boolean }[];
+        issues: { regionId: string | null; code: string; message: string }[];
+        strayMm: number;
+      } | null;
       flush: (frames?: number) => Promise<void>;
       state: () => {
         tool: string;

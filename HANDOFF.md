@@ -8,6 +8,14 @@ _Written 2026-11-24. Paste or attach this file in a new chat to carry on. Projec
 
 ---
 
+## Latest (2026-12-05): learning game G1 built and checked, waiting for review (branch `game-g1`)
+
+- **The pivot** (SPEC §14, two 2026-12-05 entries): Hoop becomes a game that teaches which stitch to use where. G1 is the core only; no game screens yet.
+- **Files:** `model/pattern.ts` (types + geometry + `guideStrokes`), `model/patterns.ts` (leaf, lavender, strawberry), `model/perfect.ts` (`patternPiece`, `buildPerfectPiece`, `perfectClicks`; throws if the engine refuses a click, so bad pattern data fails tests), `model/coach.ts` (`evaluate(pattern, piece)` → report), `tuning.coach`, `colourDistance` in `model/color.ts`.
+- **Dev view:** `?hoop=1&pattern=<id>` (blank piece, kit threads, design as the transfer-pen guide) and `&perfect=1`. Sources `'pattern'` / `'perfect'` + `patternId` in the store; `session.load` builds them. `dev/CoachPanel.tsx` shows the live report; `window.__hoop.coach()` returns it.
+- **Checks:** 106 unit tests (new `tests/coach.test.ts`: patterns well formed, every perfect piece scores Amazing job with no nudges, and one test per nudge). 24 e2e (new `e2e/game.spec.ts`, screenshots in `review/game/`).
+- **Next:** owner review, then G2 (gallery, finished-piece window, progress bar, verdict screen).
+
 ## Latest (2026-12-01, second round): thread editing, built and checked
 
 - **Click the thread on the needle** to open its editor; other skeins still pick (`ui/ThreadRack.tsx`). **+** adds `nextThread()` (`model/threadColors.ts`: first unused floss colour, material/strands of the thread on the needle) and opens its editor. ⋯ and right-click open the same menu.

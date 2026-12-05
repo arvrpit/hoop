@@ -10,6 +10,8 @@ import { camera } from '../state/camera';
 import { render } from '../state/render';
 import { session, useSession } from '../state/session';
 import { useHoop, type HoopState } from '../state/store';
+import { CoachPanel } from './CoachPanel';
+import { coachReport } from './coachReport';
 import { DevPanel } from './DevPanel';
 import { FpsMeter } from './FpsMeter';
 
@@ -22,6 +24,8 @@ declare global {
       get: () => HoopState;
       app: (patch?: Record<string, unknown>) => unknown;
       design: (patch?: Record<string, unknown>) => unknown;
+      /** The learning game coach's report on the piece in the hoop (pattern pieces only). */
+      coach: () => ReturnType<typeof coachReport>;
       /** Draw a few frames and resolve (the scene normally draws only on demand). */
       flush: (frames?: number) => Promise<void>;
       state: () => {
@@ -56,6 +60,7 @@ export default function DevTools({ hideUi }: { hideUi: boolean }) {
         return useDesign.getState();
       },
       get: () => useHoop.getState(),
+      coach: coachReport,
       flush: (frames = 4) =>
         new Promise((resolve) => {
           let n = 0;
@@ -94,6 +99,7 @@ export default function DevTools({ hideUi }: { hideUi: boolean }) {
     <>
       <DevPanel hidden={hideUi || hidePanel} />
       {!hideUi && <FpsMeter />}
+      {!hideUi && <CoachPanel />}
     </>
   );
 }

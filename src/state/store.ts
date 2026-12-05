@@ -6,7 +6,7 @@ import type { FabricId, HSL, ThreadMaterial, Vec2 } from '../model/types';
 import { fabrics, threadMaterials, tuning, type ThreadMaterialParams } from '../tuning';
 import { camera } from './camera';
 
-export type PieceSource = 'product' | 'blank' | 'demo' | 'stress';
+export type PieceSource = 'product' | 'blank' | 'demo' | 'stress' | 'pattern' | 'perfect';
 
 export interface HoopState {
   fabric: FabricId;
@@ -25,7 +25,9 @@ export interface HoopState {
   lampRadiusMm: number | null;
   shadows: boolean;
   materials: Record<ThreadMaterial, ThreadMaterialParams>;
-  source: PieceSource; // the product's piece, or (look panel) a blank hoop, the M1 demo, the 20k stress test
+  source: PieceSource; // the product's piece, or (look panel) a blank hoop, the M1 demo, the 20k stress test,
+  // or (learning game, dev view) a pattern's blank piece or its perfect stitching
+  patternId: string; // which pattern, for those two
   stressCount: number;
   reducedMotion: 'system' | 'on' | 'off';
   alwaysRender: boolean; // render every frame (for frame-rate checks); otherwise only when something changes
@@ -54,6 +56,7 @@ export function initialState(overrides: Partial<Omit<HoopState, 'set'>> = {}): O
     shadows: true,
     materials: structuredClone(threadMaterials) as Record<ThreadMaterial, ThreadMaterialParams>,
     source: 'product',
+    patternId: '',
     stressCount: 20000,
     reducedMotion: 'system',
     alwaysRender: false,

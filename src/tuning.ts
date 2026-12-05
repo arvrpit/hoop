@@ -284,3 +284,41 @@ export const threadMaterials: Record<ThreadMaterial, ThreadMaterialParams> = {
 
 /** Knot impostor size: diameter = thread width × knotSizeFactor (spec: ~1.2 × 2.5). */
 export const knotSizeFactor = 1.2 * 2.5;
+
+// The learning game's coach (SPEC §14, 2026-12-05): how a piece is measured against its pattern,
+// and how the perfect stitching of a pattern is made.
+export const coach = {
+  perfectBackMm: 2.4, // perfect stitching: back stitch length
+  perfectRunOnMm: 3, // …running stitch on top
+  perfectRunOffMm: 1.8, // …and the gap underneath
+  sampleMm: 0.5, // how finely lines and shapes are checked
+  lineAssignMm: 1.5, // a stitch this close to a line counts as stitching that line
+  fillAssignMm: 0.8, // a stitch whose middle is this close to a shape counts as filling it
+  dotAssignMm: 1.5, // a knot this close to a dot is that dot's knot
+  misfitMm: 0.5, // when a stitch is near two regions, one where its stitch type doesn't suit counts as this much further
+  lineCoverMm: 0.9, // a point on a line is covered when a stitch passes this close
+  fillCoverExtraMm: 0.35, // a point in a shape is covered within half the thread's width plus this
+  dotCoverMm: 1, // a dot is stitched when a knot sits this close
+  sameColour: 0.12, // OKLab distance under which a thread counts as the pattern's colour
+  doneCoverage: 0.85, // a region counts as done at this much coverage
+  satinMaxMm: 8, // longer satin stitches sag and snag
+  satinSpreadDeg: 12, // satin stitches spread this far from parallel look messy
+  spillMm: 0.8, // a satin stitch ending this far outside its shape spills over the line
+  lineStitchMaxMm: 4.5, // back or running stitches longer than this don't follow a line well
+  unevenCv: 0.35, // stitch lengths varying more than this (spread ÷ average) look uneven
+  offLineMm: 0.8, // line stitches whose ends are this far off the line on average wander
+  knotGapMm: 1.2, // knots closer than this crowd each other
+  strayMinMm: 2, // this much stitching outside the design before the coach mentions it
+  fillEffortMm: 1, // a shape weighs as much as a line of (area ÷ this) mm
+  dotEffortMm: 3, // each dot weighs as much as this much line
+  techniqueOk: 0.7, // credit for a stitch that's fine here (the best one gets 1)
+  techniqueWrong: 0.25, // …and for one that isn't
+  issuePenalty: 0.25, // neatness lost for each kind of problem in a region
+  weights: { accuracy: 0.45, technique: 0.35, neatness: 0.2 },
+  verdicts: [
+    { min: 0.85, label: 'Amazing job' },
+    { min: 0.7, label: 'Nicely done' },
+    { min: 0.5, label: 'Getting there' },
+    { min: 0, label: 'Lots left to learn' },
+  ],
+};
