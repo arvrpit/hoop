@@ -8,7 +8,16 @@ _Written 2026-11-24. Paste or attach this file in a new chat to carry on. Projec
 
 ---
 
-## Latest (2026-12-05): learning game G1 built and checked, waiting for review (branch `game-g1`)
+## Latest (2026-12-05, later): coach points + G2 game screens, built and checked (branch `game-g1`, not committed)
+
+- **Owner decisions** (SPEC §14, the 2026-12-05 entries "feedback only when asked", "points", "undo to last mistake", "G2 game screens"): no live nudges; scores out of 10 per step; feedback on request, line by line with point costs; undo to last mistake.
+- **Coach** (`model/coach.ts`, rewritten): per-stitch matching and mistake tags (`Report.mistakes`, each with the puncture `seq`), per-step scores and fixed-template `lines` (metric, good, text, points), `total` out of 30, verdicts in `tuning.coach.verdicts`. Edge-hugging stitches go to the outline (`fillEdgeMm`).
+- **Game:** `state/game.ts` (`startPattern`, `leavePattern`, `finishPiece`, finished-piece window mode/position in localStorage), `session.undoTo(seq)`, `ui/game/` (`Gallery`, `GameHud` with the feedback card and verdict, `ReferenceWindow`, `game.css`, `pieces.ts`). Start screen is `'gallery'` (`?products=1` for the old product flow; m4/product/onboarding e2e use it). The dev coach panel is gone (`window.__hoop.coach()` remains).
+- **Finished pictures** `public/patterns/<id>.jpg`: `PATTERN_SHOTS=1 npx playwright test e2e/game.spec.ts -g pictures`. Re-run after changing a pattern.
+- **Checks:** 107 unit (rewritten `tests/coach.test.ts`), 23 e2e (rewritten `e2e/game.spec.ts`), screenshots `review/game/1-gallery … 7-verdict`.
+- **Not done:** saved progress and the 3D zip reward (G4); review page not republished.
+
+## Earlier (2026-12-05): learning game G1 built and checked (branch `game-g1`)
 
 - **The pivot** (SPEC §14, two 2026-12-05 entries): Hoop becomes a game that teaches which stitch to use where. G1 is the core only; no game screens yet.
 - **Files:** `model/pattern.ts` (types + geometry + `guideStrokes`), `model/patterns.ts` (leaf, lavender, strawberry), `model/perfect.ts` (`patternPiece`, `buildPerfectPiece`, `perfectClicks`; throws if the engine refuses a click, so bad pattern data fails tests), `model/coach.ts` (`evaluate(pattern, piece)` → report), `tuning.coach`, `colourDistance` in `model/color.ts`.

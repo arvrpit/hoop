@@ -280,6 +280,12 @@ class Session {
     if (change) this.emit({ kind: change.rebuild ? 'rebuild' : 'undo', change });
   }
 
+  /** Undo until the stitch made at puncture `seq`, and everything after it, is gone ("undo to last mistake"). */
+  undoTo(seq: number): void {
+    const after = () => this.engine.piece.runs.some((r) => r.punctures.some((p) => p.seq >= seq));
+    while (after() && this.engine.canUndo) this.undo();
+  }
+
   redo(): void {
     const change = this.engine.redo();
     this.syncUi();

@@ -14,7 +14,7 @@ test.beforeAll(() => mkdirSync(OUT, { recursive: true }));
 test('onboarding: four steps on first visit, then only when asked', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/?panel=0');
+  await page.goto('/?panel=0&products=1');
   const dialog = page.getByRole('dialog', { name: 'Place the hoop' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText('How it works · 1 of 4')).toBeVisible();

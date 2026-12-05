@@ -121,16 +121,11 @@ const firstLeaf: Pattern = {
       regionIds: ['outline'],
     },
     {
-      id: 'm-vein',
-      title: 'Add the vein',
-      lesson: 'Running stitch leaves small gaps on purpose: right for a light, delicate line like a vein.',
-      regionIds: ['vein'],
-    },
-    {
-      id: 'm-stem',
-      title: 'Stitch the stem',
-      lesson: 'A stem should read as one line, so back stitch again.',
-      regionIds: ['stem'],
+      id: 'm-details',
+      title: 'Add the vein and stem',
+      lesson:
+        'Running stitch leaves small gaps on purpose: right for a light vein. The stem should read as one line, so back stitch again.',
+      regionIds: ['vein', 'stem'],
     },
   ],
 };
@@ -266,6 +261,14 @@ const strawberry: Pattern = {
     kit('t-seed', 'Lemon', '#f3e04b', 'floss', 2),
   ],
   regions: [
+    {
+      id: 'outline',
+      label: 'Berry outline',
+      kind: 'line',
+      points: [...berryOutline, berryOutline[0]!],
+      threadId: 't-red',
+      best: 'back',
+    },
     ...bandNames.map((name, i) => ({
       id: `berry-${i + 1}`,
       label: `Berry, ${name}`,
@@ -277,7 +280,7 @@ const strawberry: Pattern = {
     })),
     ...[150, 112, 68, 30].map((deg, i) => ({
       id: `calyx-${i + 1}`,
-      label: 'Leaf',
+      label: `Leaf, ${['far left', 'left', 'right', 'far right'][i]}`,
       kind: 'fill' as const,
       // Each leaf starts 2.5 mm out from the stem top, so neighbours don't overlap.
       points: place(
@@ -309,23 +312,25 @@ const strawberry: Pattern = {
   ],
   milestones: [
     {
+      id: 'm-outline',
+      title: 'Outline the berry',
+      lesson:
+        'Back stitch the outline first. The satin will cover it, and it gives the edge a crisp, slightly raised line.',
+      regionIds: ['outline'],
+    },
+    {
       id: 'm-berry',
       title: 'Fill the berry, one section at a time',
       lesson:
-        'Satin stitches longer than about 8 mm sag and snag, so a big shape is split into sections. Fill each one with stitches side by side.',
+        'Satin stitches longer than about 8 mm sag and snag, so a big shape is split into sections. Fill each one with stitches side by side, from edge to edge.',
       regionIds: ['berry-1', 'berry-2', 'berry-3', 'berry-4'],
     },
     {
       id: 'm-top',
-      title: 'Add the leaves and stem',
-      lesson: 'Small pointed leaves are quick satin shapes. Angle the stitches across each leaf.',
-      regionIds: ['calyx-1', 'calyx-2', 'calyx-3', 'calyx-4', 'stem'],
-    },
-    {
-      id: 'm-seeds',
-      title: 'Dot the seeds',
-      lesson: 'French knots sit on top of the satin. Two strands keep the seeds small.',
-      regionIds: ['seeds'],
+      title: 'Add the leaves, stem and seeds',
+      lesson:
+        'Small pointed leaves are quick satin shapes: angle the stitches across each leaf. The seeds are French knots on top of the satin; two strands keep them small.',
+      regionIds: ['calyx-1', 'calyx-2', 'calyx-3', 'calyx-4', 'stem', 'seeds'],
     },
   ],
 };

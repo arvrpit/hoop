@@ -286,39 +286,45 @@ export const threadMaterials: Record<ThreadMaterial, ThreadMaterialParams> = {
 export const knotSizeFactor = 1.2 * 2.5;
 
 // The learning game's coach (SPEC §14, 2026-12-05): how a piece is measured against its pattern,
-// and how the perfect stitching of a pattern is made.
+// and how the perfect stitching of a pattern is made. Scores are points out of 10 per step.
 export const coach = {
   perfectBackMm: 2.4, // perfect stitching: back stitch length
   perfectRunOnMm: 3, // …running stitch on top
   perfectRunOffMm: 1.8, // …and the gap underneath
-  sampleMm: 0.5, // how finely lines and shapes are checked
-  lineAssignMm: 1.5, // a stitch this close to a line counts as stitching that line
-  fillAssignMm: 0.8, // a stitch whose middle is this close to a shape counts as filling it
-  dotAssignMm: 1.5, // a knot this close to a dot is that dot's knot
-  misfitMm: 0.5, // when a stitch is near two regions, one where its stitch type doesn't suit counts as this much further
+  sampleMm: 0.5, // how finely lines and shapes are checked for coverage
+  lineAssignMm: 1.5, // a stitch this close to a line is working on that line
+  fillAssignMm: 0.8, // a stitch whose middle is this close to a shape is working on that shape
+  fillEdgeMm: 0.5, // …but one whose middle is within this of the edge runs along it (an outline), not across it
+  dotAssignMm: 1.5, // a stitch or knot this close to a marked dot is working on the dots
+  misfitMm: 0.5, // near two parts, one whose stitch doesn't suit it counts as this much further away
+  placeLineMm: 0.8, // in place on a line: both ends this close to it
+  placeFillMm: 0.5, // in place in a shape: both ends inside it, or this close to its edge
+  placeDotMm: 1, // in place on a dot: this close to it
   lineCoverMm: 0.9, // a point on a line is covered when a stitch passes this close
   fillCoverExtraMm: 0.35, // a point in a shape is covered within half the thread's width plus this
   dotCoverMm: 1, // a dot is stitched when a knot sits this close
   sameColour: 0.12, // OKLab distance under which a thread counts as the pattern's colour
-  doneCoverage: 0.85, // a region counts as done at this much coverage
+  doneCoverage: 0.85, // a part counts as done at this much coverage
+  minStitches: 5, // a step's scores show once it has this many stitches
   satinMaxMm: 8, // longer satin stitches sag and snag
   satinSpreadDeg: 12, // satin stitches spread this far from parallel look messy
-  spillMm: 0.8, // a satin stitch ending this far outside its shape spills over the line
+  satinAngleOffDeg: 15, // satin whose middle stitch angle is this far off the pattern's direction
   lineStitchMaxMm: 4.5, // back or running stitches longer than this don't follow a line well
   unevenCv: 0.35, // stitch lengths varying more than this (spread ÷ average) look uneven
-  offLineMm: 0.8, // line stitches whose ends are this far off the line on average wander
   knotGapMm: 1.2, // knots closer than this crowd each other
-  strayMinMm: 2, // this much stitching outside the design before the coach mentions it
   fillEffortMm: 1, // a shape weighs as much as a line of (area ÷ this) mm
   dotEffortMm: 3, // each dot weighs as much as this much line
-  techniqueOk: 0.7, // credit for a stitch that's fine here (the best one gets 1)
-  techniqueWrong: 0.25, // …and for one that isn't
-  issuePenalty: 0.25, // neatness lost for each kind of problem in a region
-  weights: { accuracy: 0.45, technique: 0.35, neatness: 0.2 },
+  points: {
+    wrongColour: 1, // accuracy, per part stitched in the wrong colour
+    angleOff: 0.5, // accuracy, per satin part running the wrong way
+    okStitch: 0.5, // technique, per part using a stitch that's fine but not the best
+    neatIssue: 1, // neatness, per kind of problem per part
+  },
+  // The final total is out of 30 (accuracy + technique + neatness).
   verdicts: [
-    { min: 0.85, label: 'Amazing job' },
-    { min: 0.7, label: 'Nicely done' },
-    { min: 0.5, label: 'Getting there' },
+    { min: 26, label: 'Amazing job' },
+    { min: 21, label: 'Nicely done' },
+    { min: 15, label: 'Getting there' },
     { min: 0, label: 'Lots left to learn' },
   ],
 };

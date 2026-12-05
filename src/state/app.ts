@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { products, productIds, type HoopSize, type Placement, type ProductId } from '../model/products';
 import type { HSL } from '../model/types';
 
-export type Screen = 'product' | 'stitch' | 'finished';
+export type Screen = 'gallery' | 'product' | 'stitch' | 'finished';
 export type DesignTool = 'move' | 'pen' | 'eraser' | 'image';
 
 interface AppState {
@@ -27,8 +27,14 @@ interface AppState {
 const by = <T>(f: (id: ProductId) => T) =>
   Object.fromEntries(productIds.map((id) => [id, f(id)])) as Record<ProductId, T>;
 
+// The game's gallery is the start screen; ?products=1 opens the earlier product flow (kept for the 3D reward).
+const startScreen: Screen =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('products') === '1'
+    ? 'product'
+    : 'gallery';
+
 export const useApp = create<AppState>((set) => ({
-  screen: 'product',
+  screen: startScreen,
   product: 'tshirt',
   colors: by((id) => products[id].defaultColor),
   hoopSize: products.tshirt.defaultHoop,
