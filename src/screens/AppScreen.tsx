@@ -6,6 +6,7 @@ import { attachInteraction } from '../interaction/controller';
 import { HoopScene } from '../render/hoop/HoopScene';
 import { ProductScene } from '../render/product/ProductScene';
 import { setSwatchRenderer } from '../render/swatch/swatches';
+import { setExportCanvas } from '../render/export/pieceZip';
 import { useApp } from '../state/app';
 import { fader } from '../state/flow';
 import { useHoop } from '../state/store';
@@ -78,6 +79,7 @@ export function AppScreen() {
         }
       >
         <SwatchBridge />
+        <ExportBridge />
         {screen === 'stitch' ? <HoopScene /> : screen === 'gallery' ? null : <ProductScene />}
         {DevBench && (
           <Suspense fallback={null}>
@@ -116,8 +118,8 @@ export function AppScreen() {
           <Credit />
         </>
       )}
-      <ConfirmDialog />
       {screen === 'gallery' && <Gallery />}
+      <ConfirmDialog />
       {!hideUi && source === 'product' && screen !== 'gallery' && <Onboarding />}
       <div
         ref={fade}
@@ -140,5 +142,15 @@ function SwatchBridge() {
     setSwatchRenderer(gl);
     return () => setSwatchRenderer(null);
   }, [gl]);
+  return null;
+}
+
+/** Lends the canvas to the 3D download (it bakes the stitches and pictures the hoop). */
+function ExportBridge() {
+  const get = useThree((s) => s.get);
+  useEffect(() => {
+    setExportCanvas(get);
+    return () => setExportCanvas(null);
+  }, [get]);
   return null;
 }

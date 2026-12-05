@@ -45,6 +45,7 @@ export const tuning = {
   eyedropperMinMm: 0.35, // a thin stitch still counts as under the pointer within this distance…
   eyedropperSlopPx: 6, // …or within this many screen pixels (so the gaps between satin rows count)
   toastMs: 1800, // short notes like "Picked up Leaf green"
+  autosaveMs: 800, // the game saves an unfinished piece this long after the last change
   previewSweepMs: 4200, // the thread picker's preview: one slow pass of the light across the satin
   previewFps: 24, // …redrawn this often while it sweeps
   chevronCycleMs: 1100, // one pulse (a knot pulses out, then in, over two of these)

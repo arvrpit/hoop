@@ -2,9 +2,10 @@
 // the current step's Accuracy, Technique and Neatness out of 10, "Get feedback" for the detail
 // behind those numbers, "Undo to last mistake" when a score is low, and Finish. Nothing pops up
 // on its own: feedback is only ever shown when asked for, and the verdict only at the end.
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { evaluate, type Metric, type Report, type StepScore } from '../../model/coach';
 import type { Pattern } from '../../model/pattern';
+import { buildPieceZip, downloadBytes } from '../../render/export/pieceZip';
 import { patterns } from '../../model/patterns';
 import { finishPiece, leavePattern, startPattern, useGame } from '../../state/game';
 import { session, useSession } from '../../state/session';
@@ -226,6 +227,7 @@ function Verdict({ p, r }: { p: Pattern; r: Report }) {
               ))}
             </tbody>
           </table>
+          <Download p={p} r={r} />
           <div className="actions">
             <button className="ghost" onClick={() => void leavePattern()}>
               Choose another piece
@@ -236,6 +238,43 @@ function Verdict({ p, r }: { p: Pattern; r: Report }) {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The reward: the finished piece as a 3D model and pictures to keep (render/export/pieceZip.ts). */
+function Download({ p, r }: { p: Pattern; r: Report }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  // The review page's host refuses downloads a page starts.
+  const review = import.meta.env.VITE_REVIEW === '1';
+  const go = async () => {
+    setState('busy');
+    try {
+      const zip = await buildPieceZip({
+        title: p.title,
+        sizeMm: p.hoopDiameterMm,
+        verdict: r.verdict,
+        total: r.total,
+        perfectTechnique: r.perfectTechnique,
+      });
+      downloadBytes(zip, `hoop-${p.id}.zip`, 'application/zip');
+      setState('idle');
+    } catch {
+      setState('failed');
+    }
+  };
+  return (
+    <div className="download">
+      <button className="ghost" disabled={review || state === 'busy'} onClick={() => void go()}>
+        {state === 'busy' ? 'Preparing your piece…' : 'Download 3D piece (.zip)'}
+        <small>
+          {review
+            ? 'Downloading works in the app, not on this review page.'
+            : state === 'failed'
+              ? "Couldn't make the file. Try again."
+              : 'A 3D model (GLB and USDZ) and pictures, at true size'}
+        </small>
+      </button>
     </div>
   );
 }

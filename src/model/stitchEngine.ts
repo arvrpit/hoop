@@ -82,6 +82,12 @@ type Op =
       prevActive: string | null;
     };
 
+/** The undo and redo stacks as plain data, saved with an unfinished piece so undo survives leaving. */
+export interface EngineHistory {
+  done: unknown[];
+  undone: unknown[];
+}
+
 // ---------------------------------------------------------------------------------------------
 // Derivation (pure). The items created by puncture k of a run.
 
@@ -377,6 +383,26 @@ export class StitchEngine {
       this.derived.stitches.filter((s) => s.threadId === threadId && s.side === 'front').length +
       this.derived.knots.filter((k) => k.threadId === threadId).length
     );
+  }
+
+  exportHistory(): EngineHistory {
+    return structuredClone(this.history.data());
+  }
+
+  /**
+   * Bring back saved undo/redo stacks for this engine's piece. Returns false (and keeps an empty
+   * history) if they don't match the piece, e.g. a stitch they would unpick isn't there.
+   */
+  importHistory(h: EngineHistory): boolean {
+    const done = h.done as Op[];
+    const holes = new Set(this.p.runs.flatMap((r) => r.punctures.map((p) => p.id)));
+    const runs = new Set(this.p.runs.map((r) => r.id));
+    const fits = done.every(
+      (op) => op.kind !== 'puncture' || (runs.has(op.runId) && holes.has(op.puncture.id)),
+    );
+    if (!fits) return false;
+    this.history.load(structuredClone({ done, undone: h.undone as Op[] }));
+    return true;
   }
 
   undo(): ChangeSet | null {
