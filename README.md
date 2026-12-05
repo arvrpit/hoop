@@ -45,6 +45,12 @@ URL shortcuts: `?hoop=1` (open straight into the hoop view), `?demo=1&hoop=1` (t
 `?fabric=linen&hoop=1&zoom=3&fx=10&fy=-5` (a plain hoop of that fabric, focus in mm), `?stress=20000&hoop=1`,
 `&panel=0` (hide the look panel), `&ui=0` (hide all controls), `&rm=1` (reduced motion), `&always=1` (draw every frame).
 
+## Learning game (in progress)
+
+Hoop is becoming a game that teaches which stitch to use where. The core (patterns, their perfect stitching, and the coach)
+can be tried in dev: `?hoop=1&pattern=leaf` (or `lavender`, `strawberry`), plus `&perfect=1` for the perfect stitching.
+A panel at the top right shows progress, milestones, scores, the verdict and the coach's nudges as you stitch.
+
 ## Tuning
 
 Every number that affects look and feel is in **`src/tuning.ts`**, with comments: lighting, shading, the four fabrics

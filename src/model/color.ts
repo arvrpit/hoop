@@ -1,5 +1,5 @@
 // Colour conversions (pure). HSL is what people edit; shaders want linear sRGB.
-import { converter, formatHex } from 'culori';
+import { converter, differenceEuclidean, formatHex } from 'culori';
 import type { HSL } from './types';
 
 const toRgb = converter('rgb');
@@ -107,3 +107,12 @@ export function rgb255ToHsv([r, g, b]: RGB255, prev?: HSV): HSV {
 const toHsl = converter('hsl');
 const toHsv = converter('hsv');
 const clamp255 = (v: number) => Math.min(255, Math.max(0, Math.round(v)));
+
+const okDiff = differenceEuclidean('oklab');
+/** How different two colours look (OKLab distance: about 0.02 is barely visible, 0.1 is clearly another colour). */
+export function colourDistance(a: HSL, b: HSL): number {
+  return okDiff(
+    { mode: 'hsl', h: a.h, s: a.s / 100, l: a.l / 100 },
+    { mode: 'hsl', h: b.h, s: b.s / 100, l: b.l / 100 },
+  );
+}

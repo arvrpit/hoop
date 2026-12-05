@@ -2,6 +2,9 @@
 // feed the renderer listens to (so it can animate exactly what changed).
 import { create } from 'zustand';
 import { buildDemoPiece, buildStressPiece } from '../model/demoPiece';
+import { guideStrokes } from '../model/pattern';
+import { patterns } from '../model/patterns';
+import { buildPerfectPiece, patternPiece } from '../model/perfect';
 import { holeKeyOf, holeSpacing } from '../model/holes';
 import { createPiece } from '../model/piece';
 import { StitchEngine, type ChangeSet, type ClickResult, type Preview } from '../model/stitchEngine';
@@ -9,6 +12,7 @@ import { cloneData } from '../model/savedPiece';
 import type { FabricId, Knot, Piece, Stitch, StitchType, Thread, Vec2 } from '../model/types';
 import { tuning } from '../tuning';
 import { threadUnder } from '../model/eyedropper';
+import { useDesign } from './design';
 import { useHoop, type PieceSource } from './store';
 
 export type Tool = 'view' | 'stitch';
@@ -128,9 +132,16 @@ class Session {
   load(source: PieceSource, fabric: FabricId, stressCount: number): void {
     this.stress = null;
     if (source === 'product') return; // products manage their own pieces via activate()
+    const pattern = patterns[useHoop.getState().patternId];
     if (source === 'demo') {
       this.engine = new StitchEngine(buildDemoPiece(fabric).piece!, { stitchType: 'running' });
       this.engine.pickThread(this.engine.piece.threads[0]!.id);
+    } else if ((source === 'pattern' || source === 'perfect') && pattern) {
+      this.engine = new StitchEngine(
+        source === 'perfect' ? buildPerfectPiece(pattern) : patternPiece(pattern),
+      );
+      this.engine.pickThread(pattern.threads[0]!.id);
+      useDesign.getState().set({ strokes: guideStrokes(pattern), image: null, visible: true });
     } else {
       this.engine = this.makeBlank(fabric, 150);
       if (source === 'stress') {
@@ -318,7 +329,12 @@ export const session = new Session();
 // Rebuild when the look panel / URL changes the fabric or the piece source.
 useHoop.subscribe((s, prev) => {
   if (s.source === 'product') return;
-  if (s.fabric !== prev.fabric || s.source !== prev.source || s.stressCount !== prev.stressCount) {
+  if (
+    s.fabric !== prev.fabric ||
+    s.source !== prev.source ||
+    s.stressCount !== prev.stressCount ||
+    s.patternId !== prev.patternId
+  ) {
     session.load(s.source, s.fabric, s.stressCount);
   }
 });

@@ -1,4 +1,6 @@
 // Look-test URL parameters, e.g. ?fabric=linen&zoom=3&fx=10&fy=5&lampx=20&lampy=0&demo=1&stress=20000&ui=0&rm=1
+// Learning game (dev view): ?hoop=1&pattern=leaf (its blank piece) or &perfect=1 (its perfect stitching).
+import { patterns } from '../model/patterns';
 import type { FabricId } from '../model/types';
 import type { HoopState } from './store';
 
@@ -32,6 +34,13 @@ export function readUrlOverrides(search: string): Partial<HoopState> {
     out.stressCount = Math.max(1, Math.round(stress));
   } else if (q.get('demo') === '1') {
     out.source = 'demo';
+  } else if (patterns[q.get('pattern') ?? '']) {
+    const p = patterns[q.get('pattern')!]!;
+    out.source = q.get('perfect') === '1' ? 'perfect' : 'pattern';
+    out.patternId = p.id;
+    out.fabric = p.fabric;
+    out.fabricColor = p.fabricColor;
+    out.hoopDiameterMm = p.hoopDiameterMm;
   } else if (q.get('blank') === '1' || fabric) {
     out.source = 'blank'; // look-test a plain hoop of the given fabric
   }
